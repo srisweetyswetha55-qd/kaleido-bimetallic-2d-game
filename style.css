@@ -1002,6 +1002,112 @@ body {
   transform: scale(0.96);
 }
 
+/* =========================================================
+   Guided Tutorial Instructions & Level Complete Modal
+   ========================================================= */
+.hud-tutorial-guide {
+  align-self: center;
+  width: min(86%, clamp(240px, 40cqw, 490px));
+  margin-top: clamp(4px, 0.5cqw, 8px);
+  margin-bottom: auto;
+  padding: clamp(6px, 0.75cqw, 10px) clamp(10px, 1.2cqw, 16px);
+  border-color: rgba(222, 156, 154, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.45cqw, 7px);
+}
+
+.hud-tutorial-guide[hidden] {
+  display: none;
+}
+
+.tutorial-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tutorial-badge {
+  font-size: clamp(7.5px, 0.65cqw, 9.5px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(126, 61, 179, 0.36);
+  border: 1px solid rgba(165, 98, 219, 0.55);
+  color: var(--rose-gold-light);
+}
+
+.tutorial-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.32cqw, 5px);
+}
+
+.tutorial-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(9.5px, 0.88cqw, 12px);
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.tutorial-step.is-active {
+  color: var(--amber-bright);
+  font-weight: 600;
+}
+
+.tutorial-step.is-done {
+  color: var(--rose-gold-light);
+  opacity: 0.76;
+}
+
+.tutorial-step-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  font-size: 0.95em;
+  flex-shrink: 0;
+}
+
+.hud-level-complete {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 3, 12, 0.62);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: hudFadeIn 0.28s ease;
+}
+
+.hud-level-complete[hidden] {
+  display: none;
+}
+
+.level-complete-card {
+  width: min(88%, clamp(260px, 38cqw, 460px));
+  padding: clamp(16px, 2.4cqw, 30px);
+  border-radius: 12px;
+  border-color: rgba(245, 158, 11, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(8px, 1.2cqw, 16px);
+}
+
+.level-complete-summary {
+  font-size: clamp(11px, 1.05cqw, 14px);
+  color: var(--text-muted);
+}
+
 @keyframes hudFadeIn {
   from {
     opacity: 0;

@@ -28,6 +28,7 @@ export class SymmetrySystem {
     this.harmonyActive = false;
     this.harmonyTimer = 0;
     this.harmonyWaveRadius = 0;
+    this.fullShardBonusAwarded = false;
     this.floatingNotices = [];
 
     this.loadLevel(1);
@@ -36,38 +37,47 @@ export class SymmetrySystem {
   /**
    * Generates symmetry axes and geometric shards for the given level.
    * @param {number} level
+   * @param {{ axisCount?: number, shardCount?: number }} [spec]
    */
-  loadLevel(level) {
+  loadLevel(level, spec = null) {
     this.level = level;
     this.harmonyActive = false;
     this.harmonyTimer = 0;
     this.harmonyWaveRadius = 0;
+    this.fullShardBonusAwarded = false;
 
-    const axisCount = level === 1 ? 2 : level === 2 ? 3 : 4;
+    const axisCount = spec?.axisCount ?? (level === 1 ? 1 : level === 2 ? 2 : 3);
     this.axes = [];
     for (let i = 0; i < axisCount; i += 1) {
       this.axes.push((i * Math.PI) / axisCount);
     }
 
-    const shardCount = Math.min(6, 2 + level);
+    const shardCount = spec?.shardCount ?? Math.min(6, 1 + level);
     const orbitRx = level === 1 ? 230 : 250;
     const orbitRy = level === 1 ? 142 : 154;
 
-    const offsetsPool = [-3, -2, -1, 1, 2, 3];
+    const offsetsPool = level === 1 ? [-1, 2] : [-3, -2, -1, 1, 2, 3];
     this.shards = [];
 
     for (let i = 0; i < shardCount; i += 1) {
       // Place shards symmetrically around the sanctuary center
-      const baseTheta = level === 1
-        ? [Math.PI, 0, -Math.PI / 2][i]
-        : (i / shardCount) * Math.PI * 2 - Math.PI / 2;
+      let baseTheta;
+      if (shardCount === 2) {
+        baseTheta = [Math.PI, 0][i];
+      } else if (shardCount === 3) {
+        baseTheta = [Math.PI, 0, -Math.PI / 2][i];
+      } else {
+        baseTheta = (i / shardCount) * Math.PI * 2 - Math.PI / 2;
+      }
 
       const x = this.center.x + Math.cos(baseTheta) * orbitRx;
       const y = this.center.y + Math.sin(baseTheta) * orbitRy;
 
       // Target symmetry orientation points inward toward the Sanctuary Core
       const targetAngle = Math.atan2(this.center.y - y, this.center.x - x);
-      const offsetSteps = offsetsPool[(i + level) % offsetsPool.length];
+      const offsetSteps = level === 1
+        ? offsetsPool[i % offsetsPool.length]
+        : offsetsPool[(i + level) % offsetsPool.length];
 
       this.shards.push(
         new GeometricShard({
@@ -82,6 +92,14 @@ export class SymmetrySystem {
         })
       );
     }
+  }
+
+  /** Triggers the celebratory full-sanctuary harmony wave upon level completion. */
+  triggerHarmonyBurst() {
+    this.harmonyActive = true;
+    this.harmonyTimer = 1.6;
+    this.harmonyWaveRadius = 24;
+    this._spawnNotice(this.center.x, this.center.y - 68, 'VAULT HARMONIZED!', 'amber');
   }
 
   /**
@@ -128,23 +146,13 @@ export class SymmetrySystem {
       }
     }
 
-    // Handle active level-complete harmony transition
+    // Advance expanding harmony wave animation when triggered by LevelManager
     if (this.harmonyActive) {
-      this.harmonyTimer -= dt;
+      this.harmonyTimer = Math.max(0, this.harmonyTimer - dt);
       this.harmonyWaveRadius += 540 * dt;
-      for (const shard of this.shards) {
-        shard.hovered = false;
-        shard.linked = false;
-        shard.update(dt);
-      }
-      result.alignedCount = this.shards.length;
-
       if (this.harmonyTimer <= 0) {
-        this.loadLevel(this.level + 1);
-        result.levelCompleted = true;
-        result.totalCount = this.shards.length;
+        this.harmonyActive = false;
       }
-      return result;
     }
 
     // 1. Identify hovered shard & nearest linked shard to PlayerShard
@@ -215,14 +223,12 @@ export class SymmetrySystem {
 
     result.alignedCount = alignedCount;
 
-    // 5. Trigger Sanctuary Harmony when every geometric shard aligns simultaneously
-    if (alignedCount === this.shards.length && this.shards.length > 0) {
-      this.harmonyActive = true;
-      this.harmonyTimer = 1.45;
-      this.harmonyWaveRadius = 24;
-      result.scoreDelta += 500;
-      result.stabilityDelta += 12;
-      this._spawnNotice(this.center.x, this.center.y - 54, 'SYMMETRY HARMONY +500', 'amber');
+    // 5. Award one-time full shard-set alignment bonus (level advancement is gated by LevelManager)
+    if (alignedCount === this.shards.length && this.shards.length > 0 && !this.fullShardBonusAwarded) {
+      this.fullShardBonusAwarded = true;
+      result.scoreDelta += 300;
+      result.stabilityDelta += 8;
+      this._spawnNotice(this.center.x, this.center.y - 54, 'PRISMS ALIGNED +300', 'amber');
     }
 
     return result;

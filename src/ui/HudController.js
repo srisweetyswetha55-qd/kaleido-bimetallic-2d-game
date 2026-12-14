@@ -1,6 +1,6 @@
 /**
- * Manages DOM updates for the in-game Heads-Up Display with dirty-checking
- * so 60fps scene loops only touch the DOM when displayed values change.
+ * Manages DOM updates for the in-game Heads-Up Display, guided tutorial checklist,
+ * and level completion dialog with dirty-checking.
  */
 export class HudController {
   constructor() {
@@ -21,11 +21,54 @@ export class HudController {
     this.elStabilityTrack = document.getElementById('hud-stability-track');
     this.elStabilityCard = document.getElementById('hud-stability-card');
 
+    this.elTutorialGuide = document.getElementById('hud-tutorial-guide');
+    this.elTutorialSteps = document.getElementById('hud-tutorial-steps');
+
+    this.elLevelComplete = document.getElementById('hud-level-complete');
+    this.elLevelCompleteTitle = document.getElementById('level-complete-title');
+    this.elLevelCompleteSummary = document.getElementById('level-complete-summary');
+    this.btnNextLevel = document.getElementById('btn-next-level');
+
+    this._onNextLevel = null;
+    if (this.btnNextLevel) {
+      this.btnNextLevel.addEventListener('click', () => {
+        if (this._onNextLevel) this._onNextLevel();
+      });
+    }
+
     this._cache = {};
   }
 
   /**
-   * Synchronizes HUD elements with current game state.
+   * Registers callback for the "Enter Next Chamber" button on level completion.
+   * @param {Function} callback
+   */
+  setNextLevelHandler(callback) {
+    this._onNextLevel = callback;
+  }
+
+  showLevelComplete({ title, summary }) {
+    if (!this.elLevelComplete) return;
+    if (this.elLevelCompleteTitle) {
+      this.elLevelCompleteTitle.textContent = title;
+    }
+    if (this.elLevelCompleteSummary) {
+      this.elLevelCompleteSummary.textContent = summary;
+    }
+    this.elLevelComplete.hidden = false;
+    if (this.btnNextLevel) {
+      this.btnNextLevel.focus();
+    }
+  }
+
+  hideLevelComplete() {
+    if (this.elLevelComplete) {
+      this.elLevelComplete.hidden = true;
+    }
+  }
+
+  /**
+   * Synchronizes HUD elements and tutorial guide with current game state.
    * @param {{
    *   level: number,
    *   objective: string,
@@ -35,7 +78,8 @@ export class HudController {
    *   heatTierId?: string,
    *   heatTierLabel?: string,
    *   heatTrend?: 'rising'|'falling'|'steady',
-   *   stability: number
+   *   stability: number,
+   *   tutorialSteps?: Array<{ id: string, label: string, done: boolean, active: boolean }>
    * }} state
    */
   update(state) {
@@ -88,6 +132,42 @@ export class HudController {
       this.elStabilityCard,
       stability <= 25
     );
+
+    this._updateTutorialSteps(state.tutorialSteps || []);
+  }
+
+  _updateTutorialSteps(steps) {
+    if (!this.elTutorialGuide || !this.elTutorialSteps) return;
+
+    const shouldShow = steps.length > 0;
+    if (this._cache.showTutorial !== shouldShow) {
+      this._cache.showTutorial = shouldShow;
+      this.elTutorialGuide.hidden = !shouldShow;
+    }
+
+    if (!shouldShow) return;
+
+    const sig = steps.map((s) => `${s.id}:${s.done ? 1 : 0}:${s.active ? 1 : 0}:${s.label}`).join('|');
+    if (this._cache.tutorialSig === sig) return;
+    this._cache.tutorialSig = sig;
+
+    this.elTutorialSteps.innerHTML = '';
+    for (const step of steps) {
+      const li = document.createElement('li');
+      li.className = 'tutorial-step';
+      if (step.done) li.classList.add('is-done');
+      else if (step.active) li.classList.add('is-active');
+
+      const mark = document.createElement('span');
+      mark.className = 'tutorial-step-mark';
+      mark.textContent = step.done ? '✦' : step.active ? '▸' : '◇';
+
+      const text = document.createElement('span');
+      text.textContent = step.label;
+
+      li.append(mark, text);
+      this.elTutorialSteps.appendChild(li);
+    }
   }
 
   _updateMeter(key, value, elText, elFill, elTrack, elCard, isWarning) {

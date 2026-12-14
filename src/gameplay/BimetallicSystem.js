@@ -180,11 +180,13 @@ export class BimetallicSystem {
   }
 
   /**
-   * Rebuilds bimetallic actuators whenever the symmetry shard layout changes (e.g. new level).
+   * Rebuilds bimetallic actuators whenever the symmetry shard layout or latch count changes.
    * @param {Array<import('../entities/GeometricShard.js').GeometricShard>} shards
+   * @param {number} [maxActuators=4]
    */
-  syncWithShards(shards) {
-    const signature = `${shards.length}:${shards.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join('|')}`;
+  syncWithShards(shards, maxActuators = 4) {
+    const activeCount = Math.min(shards.length, Math.max(1, maxActuators));
+    const signature = `${activeCount}:${shards.length}:${shards.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join('|')}`;
     if (signature === this.lastShardSignature) return;
     this.lastShardSignature = signature;
 
@@ -192,8 +194,6 @@ export class BimetallicSystem {
     const physics = this.config.bimetallic;
     this.actuators = [];
 
-    // Connect outer mechanical mounts to up to 4 primary symmetry shards cleanly
-    const activeCount = Math.min(shards.length, 4);
     for (let i = 0; i < activeCount; i += 1) {
       const shard = shards[i];
       const dx = shard.x - center.x;
@@ -242,9 +242,9 @@ export class BimetallicSystem {
    * @param {number} externalHeat
    * @returns {{ heatOutput: number, scoreBonus: number }}
    */
-  update(dt, input, player, shards, externalHeat) {
+  update(dt, input, player, shards, externalHeat, maxActuators = 4) {
     this.time += dt;
-    this.syncWithShards(shards);
+    this.syncWithShards(shards, maxActuators);
 
     const p = this.config.bimetallic;
     let heatDelta = 0;

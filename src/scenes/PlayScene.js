@@ -4,20 +4,21 @@ import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
 import { CircuitLatchSystem } from '../gameplay/CircuitLatchSystem.js';
 import { HeatThresholdSystem } from '../gameplay/HeatThresholdSystem.js';
+import { LevelManager } from '../gameplay/LevelManager.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 import { TiltingBeamSystem } from '../gameplay/TiltingBeamSystem.js';
 import { CollisionSystem } from '../physics/CollisionSystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Integrates PlayerShard controls, SymmetrySystem, BimetallicSystem,
- * HeatThresholdSystem, CircuitLatchSystem, TiltingBeamSystem, CrystalPayload,
- * CollisionSystem, and real-time HUD telemetry.
+ * Starts at Level 1: Tutorial Vault and coordinates all gameplay systems,
+ * guided tutorial steps, and level completion transitions.
  */
 export class PlayScene {
   constructor() {
     this.time = 0;
     this.environment = null;
+    this.levels = null;
     this.player = null;
     this.symmetry = null;
     this.bimetallic = null;
@@ -31,23 +32,26 @@ export class PlayScene {
 
   enter(context) {
     this.time = 0;
-    this.hudState = this._createInitialHudState();
     this.environment = context.environment || new VisualEnvironment(context.config);
+    this.levels = new LevelManager();
     this.player = new PlayerShard(context.config);
     this.symmetry = new SymmetrySystem(context.config);
     this.bimetallic = new BimetallicSystem(context.config);
-    this.bimetallic.syncWithShards(this.symmetry.shards);
-    this.heatSystem = new HeatThresholdSystem(context.config, this.hudState.heat);
+    this.heatSystem = new HeatThresholdSystem(context.config, context.config.bimetallic.referenceTemp);
     this.circuitSystem = new CircuitLatchSystem(context.config);
-    this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
     this.beam = new TiltingBeamSystem(context.config);
     this.payload = new CrystalPayload(context.config);
     this.collisions = new CollisionSystem(context.config);
+
+    this.hudState = this._createInitialHudState();
+    this._setupLevel(1, context);
 
     if (context.input) {
       context.input.reset();
     }
     if (context.hud) {
+      context.hud.hideLevelComplete();
+      context.hud.setNextLevelHandler(() => this.advanceLevel(context));
       context.hud.update(this.hudState);
     }
   }
@@ -56,11 +60,49 @@ export class PlayScene {
     if (context.input) {
       context.input.reset();
     }
+    if (context.hud) {
+      context.hud.hideLevelComplete();
+    }
+  }
+
+  advanceLevel(context) {
+    if (!this.levels || !this.levels.completed) return;
+    const nextLevel = this.levels.currentLevel + 1;
+    this._setupLevel(nextLevel, context);
+    if (context.hud) {
+      context.hud.hideLevelComplete();
+      context.hud.update(this.hudState);
+    }
+  }
+
+  _setupLevel(levelNumber, context) {
+    const spec = this.levels.startLevel(levelNumber);
+
+    this.symmetry.loadLevel(levelNumber, spec);
+    this.bimetallic.syncWithShards(this.symmetry.shards, spec.latchCount);
+    this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
+    this.beam.reset();
+    this.payload.reset();
+
+    this.hudState.level = levelNumber;
+    this.hudState.heat = context.config.bimetallic.referenceTemp;
+    this.hudState.stability = 100;
+    this.hudState.objective = spec.isTutorial
+      ? `Tutorial Vault • Prisms 0/${spec.shardCount} • Latch 0/${spec.latchCount}`
+      : `Prisms 0/${spec.shardCount} • Latches 0/${spec.latchCount}`;
+    this.hudState.tutorialSteps = this.levels.evaluate(0, {
+      alignedCount: 0,
+      totalShards: spec.shardCount,
+      latchedCount: 0,
+      totalLatches: spec.latchCount,
+      isCrystalBalanced: true,
+      isCrystalFractured: false,
+      heatTierId: 'temperate',
+    }).steps;
   }
 
   update(dt, context) {
     this.time += dt;
-    this.hudState.elapsedSeconds += dt;
 
     const settings = context.settings;
     const envOptions = settings
@@ -74,7 +116,22 @@ export class PlayScene {
       this.environment.update(dt, envOptions);
     }
 
+    // Pause simulation while displaying level completion overlay
+    if (this.levels && this.levels.completed) {
+      if (this.symmetry) {
+        this.symmetry.update(dt, context.input, this.player);
+      }
+      if (context.input && (context.input.wasKeyPressed('Enter') || context.input.wasKeyPressed('Space'))) {
+        this.advanceLevel(context);
+      }
+      return;
+    }
+
+    this.hudState.elapsedSeconds += dt;
+
     if (this.symmetry && this.player && context.input) {
+      const spec = this.levels.getLevelSpec(this.levels.currentLevel);
+
       // Allow reforging the fragile crystal payload if fractured
       if (
         this.payload &&
@@ -97,7 +154,7 @@ export class PlayScene {
 
       this.hudState.heat = Math.min(100, this.hudState.heat + symResult.heatDelta);
       this.hudState.score += symResult.scoreDelta;
-      this.hudState.level = this.symmetry.level;
+      this.hudState.level = spec.level;
 
       // Gentle ambient thermal drift toward reference temperature when not manually calibrating
       const manualAdjusting = context.input.isKeyDown('KeyZ') || context.input.isKeyDown('KeyX');
@@ -112,7 +169,8 @@ export class PlayScene {
           context.input,
           this.player,
           this.symmetry.shards,
-          this.hudState.heat
+          this.hudState.heat,
+          spec.latchCount
         );
         this.hudState.heat = bimResult.heatOutput;
         this.hudState.score += bimResult.scoreBonus;
@@ -128,7 +186,6 @@ export class PlayScene {
       }
 
       let circuitRes = null;
-      let latchSummary = '';
       if (this.circuitSystem && this.bimetallic) {
         circuitRes = this.circuitSystem.update(
           dt,
@@ -138,9 +195,6 @@ export class PlayScene {
           heatResult
         );
         this.hudState.score += circuitRes.scoreDelta;
-        latchSummary = circuitRes.failedCount > 0
-          ? ' • Circuit Fault!'
-          : ` • Latches (${circuitRes.latchedCount}/${circuitRes.totalCount})`;
       }
 
       if (this.beam) {
@@ -152,13 +206,14 @@ export class PlayScene {
         });
       }
 
+      let payloadRes = null;
       if (this.payload) {
         const externalStabilityDelta =
           symResult.stabilityDelta +
           (heatResult ? heatResult.stabilityDelta : 0) +
           (circuitRes ? circuitRes.stabilityDelta : 0);
 
-        const payloadRes = this.payload.update(dt, {
+        payloadRes = this.payload.update(dt, {
           beam: this.beam,
           actuators: this.bimetallic ? this.bimetallic.actuators : [],
           player: this.player,
@@ -169,7 +224,6 @@ export class PlayScene {
         this.hudState.stability = payloadRes.stability;
       }
 
-      // Unified collision detection & solid-structure separation
       if (this.collisions) {
         this.collisions.update(dt, {
           player: this.player,
@@ -180,7 +234,33 @@ export class PlayScene {
         });
       }
 
-      this.hudState.objective = `Prisms (${symResult.alignedCount}/${symResult.totalCount})${latchSummary}`;
+      // Evaluate level completion conditions
+      const evalResult = this.levels.evaluate(dt, {
+        alignedCount: symResult.alignedCount,
+        totalShards: symResult.totalCount,
+        latchedCount: circuitRes ? circuitRes.latchedCount : 0,
+        totalLatches: circuitRes ? circuitRes.totalCount : spec.latchCount,
+        isCrystalBalanced: payloadRes ? payloadRes.isBalanced : true,
+        isCrystalFractured: payloadRes ? payloadRes.isFractured : false,
+        heatTierId: heatResult ? heatResult.tierId : 'temperate',
+      });
+
+      this.hudState.objective = circuitRes && circuitRes.failedCount > 0
+        ? 'Circuit Fault! Cool below Overheat'
+        : evalResult.objectiveText;
+      this.hudState.tutorialSteps = evalResult.steps;
+
+      if (evalResult.justCompleted) {
+        this.hudState.score += spec.completionBonus;
+        this.symmetry.triggerHarmonyBurst();
+        if (context.hud) {
+          const scoreStr = Math.floor(this.hudState.score).toLocaleString('en-US');
+          context.hud.showLevelComplete({
+            title: `${spec.name} Cleared`,
+            summary: `Score: ${scoreStr}  •  Stability: ${Math.round(this.hudState.stability)}%  •  Bonus: +${spec.completionBonus}`,
+          });
+        }
+      }
     }
 
     if (context.hud) {
@@ -247,7 +327,7 @@ export class PlayScene {
   _createInitialHudState() {
     return {
       level: 1,
-      objective: 'Prisms (0/3) • Latches (0/3)',
+      objective: 'Tutorial Vault • Prisms 0/2 • Latch 0/1',
       elapsedSeconds: 0,
       score: 0,
       heat: 32,
@@ -255,6 +335,7 @@ export class PlayScene {
       heatTierLabel: 'TEMPERATE',
       heatTrend: 'steady',
       stability: 100,
+      tutorialSteps: [],
     };
   }
 

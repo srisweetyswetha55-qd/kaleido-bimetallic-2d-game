@@ -60,7 +60,7 @@
           </nav>
 
           <footer class="menu-footer">
-            <span class="version-badge">v0.14.0</span>
+            <span class="version-badge">v0.15.0</span>
             <span class="footer-divider" aria-hidden="true"></span>
             <span id="menu-asset-status">Loading Sprites...</span>
           </footer>
@@ -193,6 +193,41 @@
             <button type="button" id="btn-return-menu" class="hud-pill-btn" title="Return to Main Menu (ESC)">
               <span class="btn-glyph" aria-hidden="true"></span>
               <span>Menu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Guided Tutorial Instructions (Level 1: Tutorial Vault) -->
+        <aside id="hud-tutorial-guide" class="hud-panel hud-tutorial-guide" aria-label="Guided Instructions" hidden>
+          <div class="tutorial-guide-head">
+            <span class="hud-label">Level 1 • Tutorial Vault</span>
+            <span class="tutorial-badge">Guided Trial</span>
+          </div>
+          <ul id="hud-tutorial-steps" class="tutorial-steps"></ul>
+        </aside>
+
+        <!-- Level Completion Modal -->
+        <div
+          id="hud-level-complete"
+          class="hud-level-complete"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="level-complete-title"
+          hidden
+        >
+          <div class="hud-panel level-complete-card">
+            <p class="menu-eyebrow">
+              <span class="ornament-diamond" aria-hidden="true"></span>
+              <span>Sanctuary Harmonized</span>
+              <span class="ornament-diamond" aria-hidden="true"></span>
+            </p>
+            <h2 id="level-complete-title" class="modal-title">Tutorial Vault Cleared</h2>
+            <p id="level-complete-summary" class="level-complete-summary">
+              Score: 0 • Bonus: +750
+            </p>
+            <button type="button" id="btn-next-level" class="menu-btn menu-btn--primary menu-btn--compact">
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span class="btn-label">Enter Next Chamber</span>
             </button>
           </div>
         </div>
