@@ -12,7 +12,7 @@ export class PlayerShard {
     const { center } = config.layout;
 
     this.x = center.x;
-    this.y = center.y + 44;
+    this.y = center.y + 82;
     this.vx = 0;
     this.vy = 0;
 

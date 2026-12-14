@@ -8,7 +8,7 @@ const SAFE_MARGIN = 32;
 
 export const GAME_CONFIG = Object.freeze({
   title: 'Kaleido Bimetallic',
-  version: '0.11.0',
+  version: '0.12.0',
   width: LOGICAL_WIDTH,
   height: LOGICAL_HEIGHT,
   aspectRatio: LOGICAL_WIDTH / LOGICAL_HEIGHT,
@@ -55,6 +55,17 @@ export const GAME_CONFIG = Object.freeze({
     dampingRatio: 0.48,
     contactWindow: 9,
     manualHeatRate: 36,
+  }),
+  crystalPayload: Object.freeze({
+    gravity: 520,
+    maxTravel: 74,
+    balanceZone: 16,
+    balanceMaxSpeed: 24,
+    cradleCurve: 0.0026,
+    damping: 2.2,
+    restitution: 0.35,
+    stabilizeRadius: 118,
+    stabilizeForce: 340,
   }),
   heatThresholds: Object.freeze({
     hysteresis: 3,

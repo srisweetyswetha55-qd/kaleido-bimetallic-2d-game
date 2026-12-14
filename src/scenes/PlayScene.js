@@ -1,3 +1,4 @@
+import { CrystalPayload } from '../entities/CrystalPayload.js';
 import { PlayerShard } from '../entities/PlayerShard.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
@@ -7,8 +8,8 @@ import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Integrates PlayerShard controls, SymmetrySystem alignment, BimetallicSystem,
- * HeatThresholdSystem, CircuitLatchSystem, and real-time HUD telemetry.
+ * Integrates PlayerShard controls, SymmetrySystem, BimetallicSystem,
+ * HeatThresholdSystem, CircuitLatchSystem, CrystalPayload, and real-time HUD.
  */
 export class PlayScene {
   constructor() {
@@ -19,6 +20,7 @@ export class PlayScene {
     this.bimetallic = null;
     this.heatSystem = null;
     this.circuitSystem = null;
+    this.payload = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -33,6 +35,7 @@ export class PlayScene {
     this.heatSystem = new HeatThresholdSystem(context.config, this.hudState.heat);
     this.circuitSystem = new CircuitLatchSystem(context.config);
     this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
+    this.payload = new CrystalPayload(context.config);
 
     if (context.input) {
       context.input.reset();
@@ -65,6 +68,17 @@ export class PlayScene {
     }
 
     if (this.symmetry && this.player && context.input) {
+      // Allow reforging the fragile crystal payload if fractured
+      if (
+        this.payload &&
+        this.payload.isFractured &&
+        (context.input.wasKeyPressed('Space') || context.input.wasKeyPressed('KeyR'))
+      ) {
+        this.payload.reset();
+        this.hudState.heat = context.config.bimetallic.referenceTemp;
+        this.hudState.stability = this.payload.stability;
+      }
+
       const symResult = this.symmetry.update(dt, context.input, this.player);
       const playerEvents = this.player.update(dt, context.input, symResult);
 
@@ -75,7 +89,6 @@ export class PlayScene {
 
       this.hudState.heat = Math.min(100, this.hudState.heat + symResult.heatDelta);
       this.hudState.score += symResult.scoreDelta;
-      this.hudState.stability = Math.min(100, this.hudState.stability + symResult.stabilityDelta);
       this.hudState.level = this.symmetry.level;
 
       // Gentle ambient thermal drift toward reference temperature when not manually calibrating
@@ -104,15 +117,12 @@ export class PlayScene {
         this.hudState.heatTierId = heatResult.tierId;
         this.hudState.heatTierLabel = heatResult.tierLabel;
         this.hudState.heatTrend = heatResult.trend;
-        this.hudState.stability = Math.min(
-          100,
-          Math.max(0, this.hudState.stability + heatResult.stabilityDelta)
-        );
       }
 
+      let circuitRes = null;
       let latchSummary = '';
       if (this.circuitSystem && this.bimetallic) {
-        const circuitRes = this.circuitSystem.update(
+        circuitRes = this.circuitSystem.update(
           dt,
           context.input,
           this.player,
@@ -120,13 +130,25 @@ export class PlayScene {
           heatResult
         );
         this.hudState.score += circuitRes.scoreDelta;
-        this.hudState.stability = Math.min(
-          100,
-          Math.max(0, this.hudState.stability + circuitRes.stabilityDelta)
-        );
         latchSummary = circuitRes.failedCount > 0
-          ? ` • Circuit Fault!`
+          ? ' • Circuit Fault!'
           : ` • Latches (${circuitRes.latchedCount}/${circuitRes.totalCount})`;
+      }
+
+      if (this.payload) {
+        const externalStabilityDelta =
+          symResult.stabilityDelta +
+          (heatResult ? heatResult.stabilityDelta : 0) +
+          (circuitRes ? circuitRes.stabilityDelta : 0);
+
+        const payloadRes = this.payload.update(dt, {
+          actuators: this.bimetallic ? this.bimetallic.actuators : [],
+          player: this.player,
+          heatTierId: heatResult ? heatResult.tierId : 'temperate',
+          externalStabilityDelta,
+          playerPulsed: playerEvents.pulsed,
+        });
+        this.hudState.stability = payloadRes.stability;
       }
 
       this.hudState.objective = `Prisms (${symResult.alignedCount}/${symResult.totalCount})${latchSummary}`;
@@ -168,6 +190,10 @@ export class PlayScene {
 
     if (this.symmetry) {
       this.symmetry.render(ctx, this.player, context.assets);
+    }
+
+    if (this.payload) {
+      this.payload.render(ctx);
     }
 
     if (this.player) {
