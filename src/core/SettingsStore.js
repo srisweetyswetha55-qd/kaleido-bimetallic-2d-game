@@ -4,6 +4,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   ambientFx: true,
   clockworkMotion: true,
   clickRipples: true,
+  musicEnabled: true,
+  sfxEnabled: true,
 });
 
 /**

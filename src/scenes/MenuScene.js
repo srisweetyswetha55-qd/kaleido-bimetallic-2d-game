@@ -46,6 +46,10 @@ export class MenuScene {
       this.environment.update(dt, envOptions);
     }
 
+    if (context.effects) {
+      context.effects.update(dt);
+    }
+
     for (let i = this.pulses.length - 1; i >= 0; i -= 1) {
       const p = this.pulses[i];
       p.radius += p.speed * dt;
@@ -75,6 +79,10 @@ export class MenuScene {
     this._drawKaleidoAuraRings(ctx, cx, cy, palette);
     this._drawOrbitingShards(ctx, cx, cy, palette);
     this._drawPulses(ctx, cx, cy);
+
+    if (context.effects) {
+      context.effects.renderOverlay(ctx);
+    }
   }
 
   _drawKaleidoAuraRings(ctx, cx, cy, palette) {

@@ -1,5 +1,6 @@
 import { CrystalPayload } from '../entities/CrystalPayload.js';
 import { PlayerShard } from '../entities/PlayerShard.js';
+import { EffectsSystem } from '../effects/EffectsSystem.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
 import { CircuitLatchSystem } from '../gameplay/CircuitLatchSystem.js';
@@ -11,12 +12,13 @@ import { CollisionSystem } from '../physics/CollisionSystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Manages Level 1 (Tutorial Vault), Level 2 (Dual Target Vault), and progressive stages.
+ * Manages Level 1 (Tutorial Vault), Level 2 (Dual Target Vault), audio, and visual FX.
  */
 export class PlayScene {
   constructor() {
     this.time = 0;
     this.environment = null;
+    this.effects = null;
     this.levels = null;
     this.player = null;
     this.symmetry = null;
@@ -26,13 +28,16 @@ export class PlayScene {
     this.beam = null;
     this.payload = null;
     this.collisions = null;
+    this.ambientCrystalTimer = 0;
     this.barriers = [];
     this.hudState = this._createInitialHudState();
   }
 
   enter(context) {
     this.time = 0;
+    this.ambientCrystalTimer = 0;
     this.environment = context.environment || new VisualEnvironment(context.config);
+    this.effects = context.effects || new EffectsSystem(context.config);
     this.levels = new LevelManager();
     this.player = new PlayerShard(context.config);
     this.symmetry = new SymmetrySystem(context.config);
@@ -67,6 +72,12 @@ export class PlayScene {
 
   advanceLevel(context) {
     if (!this.levels || !this.levels.completed) return;
+    if (this.effects) {
+      this.effects.triggerTransition(0.5);
+    }
+    if (context.audio) {
+      context.audio.playUiClick();
+    }
     const nextLevel = this.levels.currentLevel + 1;
     this._setupLevel(nextLevel, context);
     if (context.hud) {
@@ -96,7 +107,6 @@ export class PlayScene {
         { x1: center.x, y1: arena.top + 8, x2: center.x, y2: 248, halfWidth: 10 },
         { x1: center.x, y1: 482, x2: center.x, y2: arena.bottom - 8, halfWidth: 10 },
       ];
-      // Place player clearly inside the Left Lane on split-lane start
       this.player.x = center.x - 108;
       this.player.y = center.y + 72;
       this.player.vx = 0;
@@ -123,6 +133,7 @@ export class PlayScene {
 
   update(dt, context) {
     this.time += dt;
+    const audio = context.audio || null;
 
     const settings = context.settings;
     const envOptions = settings
@@ -134,6 +145,9 @@ export class PlayScene {
 
     if (this.environment) {
       this.environment.update(dt, envOptions);
+    }
+    if (this.effects) {
+      this.effects.update(dt);
     }
 
     // Pause simulation while displaying level completion overlay
@@ -162,14 +176,36 @@ export class PlayScene {
         if (this.beam) this.beam.reset();
         this.hudState.heat = context.config.bimetallic.referenceTemp;
         this.hudState.stability = this.payload.stability;
+        if (audio) audio.playShardAligned();
+        if (this.effects) {
+          this.effects.spawnSuccessBurst(this.payload.x, this.payload.y, 'REFORGED');
+        }
       }
 
       const symResult = this.symmetry.update(dt, context.input, this.player);
       const playerEvents = this.player.update(dt, context.input, symResult);
 
+      // Shard rotation & alignment SFX + VFX
+      for (const shard of symResult.rotatedShards) {
+        if (audio) audio.playShardRotate();
+        if (this.effects) this.effects.spawnShardRotateFx(shard.x, shard.y, shard.angle);
+      }
+      for (const shard of symResult.alignedShards) {
+        if (audio) audio.playShardAligned();
+        if (this.effects) this.effects.spawnSuccessBurst(shard.x, shard.y);
+      }
+
+      if (playerEvents.rotated && this.effects) {
+        this.effects.spawnShardRotateFx(this.player.x, this.player.y, this.player.angle);
+      }
+
       if (playerEvents.pulsed) {
         const polarityShift = this.player.polarity === 'amber' ? 12 : -12;
         this.hudState.heat = Math.max(0, Math.min(100, this.hudState.heat + polarityShift));
+        if (audio) audio.playPulse(this.player.polarity);
+        if (this.effects) {
+          this.effects.spawnCrystalParticles(this.player.x, this.player.y, this.player.polarity, 8);
+        }
       }
 
       this.hudState.heat = Math.min(100, this.hudState.heat + symResult.heatDelta);
@@ -208,6 +244,14 @@ export class PlayScene {
         this.hudState.heatTierId = heatResult.tierId;
         this.hudState.heatTierLabel = heatResult.tierLabel;
         this.hudState.heatTrend = heatResult.trend;
+
+        if (heatResult.activatedTier && this.effects) {
+          if (heatResult.activatedTier.id === 'overheat') {
+            this.effects.triggerShake(3.5, 0.2);
+          } else if (heatResult.activatedTier.id === 'harmonic') {
+            this.effects.triggerSuccessScreenFlash(0.18);
+          }
+        }
       }
 
       let circuitRes = null;
@@ -221,6 +265,17 @@ export class PlayScene {
           spec.latchDuration
         );
         this.hudState.score += circuitRes.scoreDelta;
+
+        for (const latch of circuitRes.newlyLatched) {
+          if (audio) audio.playCircuitLatch();
+          if (this.effects) this.effects.spawnCircuitSuccessFx(latch.socketX, latch.socketY);
+        }
+        for (const latch of circuitRes.newlyFailed) {
+          if (audio) audio.playCircuitFault();
+          if (this.effects) {
+            this.effects.spawnCircuitFaultFx(latch.socketX, latch.socketY, latch.faultReason || 'FAULT');
+          }
+        }
       }
 
       if (this.beam) {
@@ -249,6 +304,28 @@ export class PlayScene {
           playerPulsed: playerEvents.pulsed,
         });
         this.hudState.stability = payloadRes.stability;
+
+        // Crystal impact & ambient particle FX
+        if (payloadRes.justImpacted || payloadRes.justFractured) {
+          if (audio) audio.playCrystalImpact();
+          if (this.effects) {
+            this.effects.spawnCrystalParticles(this.payload.x, this.payload.y, 'amber', 10);
+            this.effects.triggerShake(payloadRes.justFractured ? 7 : 3.5, 0.24);
+          }
+        }
+
+        if (!payloadRes.isFractured && this.effects) {
+          this.ambientCrystalTimer += dt;
+          if (this.ambientCrystalTimer >= (payloadRes.isBalanced ? 0.35 : 0.14)) {
+            this.ambientCrystalTimer = 0;
+            this.effects.spawnCrystalParticles(
+              this.payload.x,
+              this.payload.y,
+              payloadRes.isBalanced ? 'amethyst' : 'amber',
+              1
+            );
+          }
+        }
       }
 
       if (this.collisions) {
@@ -281,6 +358,11 @@ export class PlayScene {
       if (evalResult.justCompleted) {
         this.hudState.score += spec.completionBonus;
         this.symmetry.triggerHarmonyBurst();
+        if (audio) audio.playLevelComplete();
+        if (this.effects) {
+          this.effects.triggerSuccessScreenFlash(0.42);
+          this.effects.spawnSuccessBurst(this.symmetry.center.x, this.symmetry.center.y);
+        }
         if (context.hud) {
           const scoreStr = Math.floor(this.hudState.score).toLocaleString('en-US');
           context.hud.showLevelComplete({
@@ -304,6 +386,13 @@ export class PlayScene {
     const envOptions = settings
       ? { ambientFx: settings.get('ambientFx'), complexityLevel }
       : { complexityLevel };
+
+    const shake = this.effects ? this.effects.getShakeOffset() : { x: 0, y: 0 };
+
+    ctx.save();
+    if (shake.x !== 0 || shake.y !== 0) {
+      ctx.translate(shake.x, shake.y);
+    }
 
     if (this.environment) {
       this.environment.render(ctx, envOptions);
@@ -345,6 +434,16 @@ export class PlayScene {
 
     if (this.collisions) {
       this.collisions.render(ctx);
+    }
+
+    if (this.effects) {
+      this.effects.renderWorld(ctx);
+    }
+
+    ctx.restore();
+
+    if (this.effects) {
+      this.effects.renderOverlay(ctx);
     }
 
     if (pointer.inside) {
@@ -403,7 +502,6 @@ export class PlayScene {
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x, y, w, h);
 
-      // Leaded diamond panes inside the stained-glass barrier
       ctx.strokeStyle = 'rgba(222, 156, 154, 0.35)';
       ctx.lineWidth = 1;
       for (let py = y + 14; py < y + h - 10; py += 22) {
@@ -417,7 +515,6 @@ export class PlayScene {
       }
     }
 
-    // Subtle split-lane headers
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';

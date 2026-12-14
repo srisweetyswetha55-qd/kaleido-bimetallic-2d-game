@@ -128,6 +128,8 @@ export class SymmetrySystem {
       consumedRightClick: false,
       consumedWheel: false,
       consumedKeysQE: false,
+      rotatedShards: [],
+      alignedShards: [],
       scoreDelta: 0,
       stabilityDelta: 0,
       heatDelta: 0,
@@ -169,11 +171,13 @@ export class SymmetrySystem {
       if (input.pointer.justPressed) {
         this.hoveredShard.rotateBySteps(1);
         result.consumedLeftClick = true;
+        result.rotatedShards.push(this.hoveredShard);
         result.heatDelta += 4;
       }
       if (input.pointer.rightJustPressed) {
         this.hoveredShard.rotateBySteps(-1);
         result.consumedRightClick = true;
+        result.rotatedShards.push(this.hoveredShard);
         result.heatDelta += 4;
       }
 
@@ -181,6 +185,7 @@ export class SymmetrySystem {
       if (wheelSteps !== 0) {
         this.hoveredShard.rotateBySteps(wheelSteps);
         result.consumedWheel = true;
+        result.rotatedShards.push(this.hoveredShard);
         result.heatDelta += 3;
       }
     }
@@ -189,15 +194,18 @@ export class SymmetrySystem {
     if (this.linkedShard) {
       if (input.wasKeyPressed('Space')) {
         this.linkedShard.rotateBySteps(1);
+        result.rotatedShards.push(this.linkedShard);
         result.heatDelta += 6;
       }
       if (input.wasKeyPressed('KeyE')) {
         this.linkedShard.rotateBySteps(1);
         result.consumedKeysQE = true;
+        result.rotatedShards.push(this.linkedShard);
         result.heatDelta += 4;
       } else if (input.wasKeyPressed('KeyQ')) {
         this.linkedShard.rotateBySteps(-1);
         result.consumedKeysQE = true;
+        result.rotatedShards.push(this.linkedShard);
         result.heatDelta += 4;
       }
     }
@@ -210,6 +218,7 @@ export class SymmetrySystem {
         alignedCount += 1;
       }
       if (status.justAligned) {
+        result.alignedShards.push(shard);
         if (!shard.scored) {
           shard.scored = true;
           result.scoreDelta += 250;

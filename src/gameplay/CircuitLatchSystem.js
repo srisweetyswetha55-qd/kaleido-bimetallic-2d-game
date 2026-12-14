@@ -128,6 +128,8 @@ export class CircuitLatchSystem {
     let failedCount = 0;
     let scoreDelta = 0;
     let stabilityDelta = 0;
+    const newlyLatched = [];
+    const newlyFailed = [];
 
     for (const latch of this.latches) {
       const act = latch.actuator;
@@ -177,6 +179,7 @@ export class CircuitLatchSystem {
       // Overheat trips active/charging latches into failure state
       if (isOverheat && (latch.state === 'charging' || latch.state === 'latched' || tipColliding)) {
         this._tripFault(latch, 'OVERLOAD');
+        newlyFailed.push(latch);
         failedCount += 1;
         stabilityDelta -= 4;
         continue;
@@ -190,6 +193,7 @@ export class CircuitLatchSystem {
         globalTierId !== 'temperate'
       ) {
         this._tripFault(latch, 'MISMATCH');
+        newlyFailed.push(latch);
         failedCount += 1;
         stabilityDelta -= 3;
         continue;
@@ -244,6 +248,7 @@ export class CircuitLatchSystem {
           latchedCount += 1;
           scoreDelta += 200;
           stabilityDelta += 5;
+          newlyLatched.push(latch);
           this._spawnCircuitSparks(latch.socketX, latch.socketY, 'amber', 10);
           if (shard) {
             this._spawnCircuitSparks(shard.x, shard.y, 'roseGold', 6);
@@ -270,6 +275,8 @@ export class CircuitLatchSystem {
       latchedCount,
       totalCount: this.latches.length,
       failedCount,
+      newlyLatched,
+      newlyFailed,
       scoreDelta,
       stabilityDelta,
     };

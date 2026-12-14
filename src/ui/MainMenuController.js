@@ -4,10 +4,11 @@
  */
 export class MainMenuController {
   /**
-   * @param {{ settings: object, onPlay: Function, onReturnMenu: Function, onPulse?: Function }} options
+   * @param {{ settings: object, audio?: object, onPlay: Function, onReturnMenu: Function, onPulse?: Function }} options
    */
-  constructor({ settings, onPlay, onReturnMenu, onPulse }) {
+  constructor({ settings, audio = null, onPlay, onReturnMenu, onPulse }) {
     this.settings = settings;
+    this.audio = audio;
     this.onPlay = onPlay;
     this.onReturnMenu = onReturnMenu;
     this.onPulse = onPulse || (() => {});
@@ -22,6 +23,8 @@ export class MainMenuController {
     this.toggleAmbient = document.getElementById('setting-ambient-fx');
     this.toggleClockwork = document.getElementById('setting-clockwork');
     this.toggleRipples = document.getElementById('setting-ripples');
+    this.toggleMusic = document.getElementById('setting-music');
+    this.toggleSfx = document.getElementById('setting-sfx');
     this.resetSettingsBtn = document.getElementById('btn-reset-settings');
     this.assetStatusEl = document.getElementById('menu-asset-status');
 
@@ -101,9 +104,14 @@ export class MainMenuController {
     buttons.forEach((btn) => {
       btn.addEventListener('mouseenter', () => {
         this.onPulse('hover');
+        if (this.audio) this.audio.playUiHover();
       });
 
       btn.addEventListener('click', (event) => {
+        if (this.audio) {
+          this.audio.unlock();
+          this.audio.playUiClick();
+        }
         this._triggerClickEffect(btn, event);
         const action = btn.getAttribute('data-action');
         if (action === 'play') {
@@ -122,6 +130,7 @@ export class MainMenuController {
     const closeButtons = this.overlay ? this.overlay.querySelectorAll('[data-close-panel]') : [];
     closeButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (this.audio) this.audio.playUiClick();
         this.onPulse('close');
         this.closeModal();
       });
@@ -129,6 +138,7 @@ export class MainMenuController {
 
     if (this.returnMenuBtn) {
       this.returnMenuBtn.addEventListener('click', () => {
+        if (this.audio) this.audio.playUiClick();
         this.onReturnMenu();
       });
     }
@@ -147,6 +157,16 @@ export class MainMenuController {
     if (this.toggleRipples) {
       this.toggleRipples.addEventListener('change', (e) => {
         this.settings.set('clickRipples', e.target.checked);
+      });
+    }
+    if (this.toggleMusic) {
+      this.toggleMusic.addEventListener('change', (e) => {
+        this.settings.set('musicEnabled', e.target.checked);
+      });
+    }
+    if (this.toggleSfx) {
+      this.toggleSfx.addEventListener('change', (e) => {
+        this.settings.set('sfxEnabled', e.target.checked);
       });
     }
     if (this.resetSettingsBtn) {
@@ -222,6 +242,12 @@ export class MainMenuController {
     }
     if (this.toggleRipples) {
       this.toggleRipples.checked = Boolean(this.settings.get('clickRipples'));
+    }
+    if (this.toggleMusic) {
+      this.toggleMusic.checked = Boolean(this.settings.get('musicEnabled'));
+    }
+    if (this.toggleSfx) {
+      this.toggleSfx.checked = Boolean(this.settings.get('sfxEnabled'));
     }
   }
 }

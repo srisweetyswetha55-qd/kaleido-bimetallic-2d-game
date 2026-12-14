@@ -35,6 +35,8 @@ export class CrystalPayload {
 
     this.impactFlash = 0;
     this.damageCooldown = 0;
+    this.justImpacted = false;
+    this.justFractured = false;
     this.fractureParticles = [];
   }
 
@@ -55,6 +57,8 @@ export class CrystalPayload {
     this.damageBlocked = true;
     this.impactFlash = 0;
     this.damageCooldown = 0;
+    this.justImpacted = false;
+    this.justFractured = false;
     this.fractureParticles = [];
   }
 
@@ -81,6 +85,8 @@ export class CrystalPayload {
     this.time += dt;
     this.impactFlash = Math.max(0, this.impactFlash - dt * 2.2);
     this.damageCooldown = Math.max(0, this.damageCooldown - dt);
+    this.justImpacted = false;
+    this.justFractured = false;
 
     const cCfg = this.config.crystalPayload;
     const {
@@ -212,6 +218,7 @@ export class CrystalPayload {
     if (this.stability <= 0) {
       this.stability = 0;
       this.isFractured = true;
+      this.justFractured = true;
       this._spawnFractureSparks(18);
     }
 
@@ -247,6 +254,7 @@ export class CrystalPayload {
     if (this.isBalanced || amount <= 0) return;
     this.stability = Math.max(0, this.stability - amount);
     this.impactFlash = 1;
+    this.justImpacted = true;
     this._spawnFractureSparks(6);
   }
 
@@ -285,6 +293,8 @@ export class CrystalPayload {
       isBalanced: this.isBalanced,
       isMoving: this.isMoving,
       isFractured: this.isFractured,
+      justImpacted: this.justImpacted,
+      justFractured: this.justFractured,
       speed: this.speed,
     };
   }
