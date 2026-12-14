@@ -120,9 +120,13 @@ export class EffectsSystem {
     this._spawnCallout(x, y - 28, reason, 'fault');
   }
 
-  /** Spawns faceted crystal shard particles at (x, y). */
+  /** Spawns faceted crystal shard particles at (x, y), capped for steady frame times. */
   spawnCrystalParticles(x, y, tone = 'amethyst', count = 8) {
+    const maxParticles = 120;
     for (let i = 0; i < count; i += 1) {
+      if (this.particles.length >= maxParticles) {
+        this.particles.shift();
+      }
       const a = Math.random() * Math.PI * 2;
       const spd = 38 + Math.random() * 88;
       this.particles.push({

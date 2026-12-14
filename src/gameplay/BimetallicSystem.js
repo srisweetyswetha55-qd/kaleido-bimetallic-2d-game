@@ -2,21 +2,30 @@
  * Computes a 2D circular-arc centerline and dual-layer strip geometry
  * for a bimetallic strip of length L bending by total angle theta.
  */
-export function sampleBimetallicArc(anchorX, anchorY, baseAngle, length, bendAngle, segments = 16) {
-  const points = [];
+export function sampleBimetallicArc(
+  anchorX,
+  anchorY,
+  baseAngle,
+  length,
+  bendAngle,
+  segments = 16,
+  outPoints = null
+) {
+  const points = Array.isArray(outPoints) && outPoints.length === segments + 1
+    ? outPoints
+    : Array.from({ length: segments + 1 }, () => ({ x: 0, y: 0, angle: 0 }));
+
   const nearZero = Math.abs(bendAngle) < 0.0005;
 
   if (nearZero) {
     const cos = Math.cos(baseAngle);
     const sin = Math.sin(baseAngle);
     for (let i = 0; i <= segments; i += 1) {
-      const s = i / segments;
-      const dist = length * s;
-      points.push({
-        x: anchorX + cos * dist,
-        y: anchorY + sin * dist,
-        angle: baseAngle,
-      });
+      const dist = length * (i / segments);
+      const pt = points[i];
+      pt.x = anchorX + cos * dist;
+      pt.y = anchorY + sin * dist;
+      pt.angle = baseAngle;
     }
     return points;
   }
@@ -32,11 +41,10 @@ export function sampleBimetallicArc(anchorX, anchorY, baseAngle, length, bendAng
     const s = i / segments;
     const tangentAngle = baseAngle + bendAngle * s;
     const radialAngle = startAngleFromCenter + bendAngle * s;
-    points.push({
-      x: centerX + Math.cos(radialAngle) * radius,
-      y: centerY + Math.sin(radialAngle) * radius,
-      angle: tangentAngle,
-    });
+    const pt = points[i];
+    pt.x = centerX + Math.cos(radialAngle) * radius;
+    pt.y = centerY + Math.sin(radialAngle) * radius;
+    pt.angle = tangentAngle;
   }
 
   return points;
@@ -131,13 +139,15 @@ class BimetallicActuator {
     this.bendVelocity += accel * dt;
     this.bendAngle += this.bendVelocity * dt;
 
-    // Recompute exact strip arc and tip kinematics
+    // Reuse preallocated arcPoints buffer to avoid per-frame allocations
     this.arcPoints = sampleBimetallicArc(
       this.anchorX,
       this.anchorY,
       this.baseAngle,
       this.length,
-      this.bendAngle
+      this.bendAngle,
+      16,
+      this.arcPoints
     );
     const tip = this.arcPoints[this.arcPoints.length - 1];
     this.tipX = tip.x;

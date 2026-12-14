@@ -185,13 +185,12 @@ export class CircuitLatchSystem {
         continue;
       }
 
-      // Player pulsing on socket while global heat is in wrong extreme trips a mismatch fault
-      if (
-        playerColliding &&
-        input.wasKeyPressed('Space') &&
-        globalTierId !== latch.requiredTierId &&
-        globalTierId !== 'temperate'
-      ) {
+      // Player pulsing on socket with mismatched polarity (Amber on Cryo, or Amethyst on Surge) trips fault
+      const wrongPolarity =
+        (latch.requiredTierId === 'cryo' && player && player.polarity === 'amber') ||
+        (latch.requiredTierId === 'surge' && player && player.polarity === 'amethyst');
+
+      if (playerColliding && input.wasKeyPressed('Space') && wrongPolarity) {
         this._tripFault(latch, 'MISMATCH');
         newlyFailed.push(latch);
         failedCount += 1;

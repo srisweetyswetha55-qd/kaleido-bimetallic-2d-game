@@ -86,9 +86,17 @@ export class Engine {
 
   /** Synchronizes the canvas backing store with devicePixelRatio for crisp 2D rendering. */
   resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.config.width * this.dpr);
-    this.canvas.height = Math.round(this.config.height * this.dpr);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextW = Math.round(this.config.width * nextDpr);
+    const nextH = Math.round(this.config.height * nextDpr);
+
+    if (this.dpr === nextDpr && this.canvas.width === nextW && this.canvas.height === nextH) {
+      return;
+    }
+
+    this.dpr = nextDpr;
+    this.canvas.width = nextW;
+    this.canvas.height = nextH;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 

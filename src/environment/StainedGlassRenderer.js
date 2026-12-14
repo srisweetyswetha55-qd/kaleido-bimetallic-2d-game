@@ -8,6 +8,8 @@ export class StainedGlassRenderer {
    */
   constructor(config) {
     this.config = config;
+    this._dualWashCache = null;
+    this._dualRingCache = null;
   }
 
   /**
@@ -67,66 +69,91 @@ export class StainedGlassRenderer {
 
   /**
    * Additional layered stained-glass tracery and split-lane jewel tones
-   * for Level 2+ (Dual Target Vault and advanced chambers).
+   * for Level 2+ (Dual Target Vault and advanced chambers), cached to offscreen canvases.
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} time
    */
   renderDualVaultOverlay(ctx, time) {
-    const { width, layout, palette } = this.config;
-    const { arena } = layout;
-    const cx = width / 2;
-    const cy = 268;
-    const midX = (arena.left + arena.right) / 2;
-
-    ctx.save();
-
-    // Split-lane stained-glass floor wash (Left: Royal Amethyst Cryo, Right: Amber Surge)
-    const leftGrad = ctx.createLinearGradient(arena.left, arena.top, midX, arena.bottom);
-    leftGrad.addColorStop(0, 'rgba(126, 61, 179, 0.08)');
-    leftGrad.addColorStop(1, 'rgba(77, 34, 110, 0.03)');
-    ctx.fillStyle = leftGrad;
-    ctx.fillRect(arena.left, arena.top, midX - arena.left, arena.bottom - arena.top);
-
-    const rightGrad = ctx.createLinearGradient(midX, arena.top, arena.right, arena.bottom);
-    rightGrad.addColorStop(0, 'rgba(245, 158, 11, 0.03)');
-    rightGrad.addColorStop(1, 'rgba(245, 158, 11, 0.08)');
-    ctx.fillStyle = rightGrad;
-    ctx.fillRect(midX, arena.top, arena.right - midX, arena.bottom - arena.top);
-
-    // Outer rotating kaleidoscopic stained-glass diamond ring around the rose window
-    ctx.translate(cx, cy);
-    ctx.rotate(time * 0.045);
-
-    const facets = 16;
-    const rInner = 226;
-    const rOuter = 264;
-    for (let i = 0; i < facets; i += 1) {
-      const a = (i / facets) * Math.PI * 2;
-      const aNext = ((i + 0.5) / facets) * Math.PI * 2;
-
-      ctx.fillStyle = i % 2 === 0
-        ? 'rgba(165, 98, 219, 0.16)'
-        : 'rgba(245, 158, 11, 0.14)';
-      ctx.strokeStyle = 'rgba(222, 156, 154, 0.28)';
-      ctx.lineWidth = 1.25;
-
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
-      ctx.lineTo(Math.cos(aNext) * rOuter, Math.sin(aNext) * rOuter);
-      ctx.lineTo(Math.cos(a + (Math.PI * 2) / facets) * rInner, Math.sin(a + (Math.PI * 2) / facets) * rInner);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+    if (!this._dualWashCache || !this._dualRingCache) {
+      this._buildDualVaultCaches();
     }
 
-    // Secondary outer Rose Gold tracery circle
-    ctx.strokeStyle = palette.roseGoldGlow;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, rOuter + 6, 0, Math.PI * 2);
-    ctx.stroke();
+    const { width } = this.config;
+    const cx = width / 2;
+    const cy = 268;
 
+    ctx.drawImage(this._dualWashCache, 0, 0);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(time * 0.045);
+    const half = this._dualRingCache.width / 2;
+    ctx.drawImage(this._dualRingCache, -half, -half);
     ctx.restore();
+  }
+
+  _buildDualVaultCaches() {
+    const { width, height, layout, palette } = this.config;
+    const { arena } = layout;
+    const midX = (arena.left + arena.right) / 2;
+
+    // 1. Static split-lane stained-glass floor wash
+    const washCanvas = document.createElement('canvas');
+    washCanvas.width = width;
+    washCanvas.height = height;
+    const wCtx = washCanvas.getContext('2d');
+    if (wCtx) {
+      const leftGrad = wCtx.createLinearGradient(arena.left, arena.top, midX, arena.bottom);
+      leftGrad.addColorStop(0, 'rgba(126, 61, 179, 0.08)');
+      leftGrad.addColorStop(1, 'rgba(77, 34, 110, 0.03)');
+      wCtx.fillStyle = leftGrad;
+      wCtx.fillRect(arena.left, arena.top, midX - arena.left, arena.bottom - arena.top);
+
+      const rightGrad = wCtx.createLinearGradient(midX, arena.top, arena.right, arena.bottom);
+      rightGrad.addColorStop(0, 'rgba(245, 158, 11, 0.03)');
+      rightGrad.addColorStop(1, 'rgba(245, 158, 11, 0.08)');
+      wCtx.fillStyle = rightGrad;
+      wCtx.fillRect(midX, arena.top, arena.right - midX, arena.bottom - arena.top);
+    }
+    this._dualWashCache = washCanvas;
+
+    // 2. Static 16-facet kaleidoscopic ring sprite
+    const ringSize = 560;
+    const ringCanvas = document.createElement('canvas');
+    ringCanvas.width = ringSize;
+    ringCanvas.height = ringSize;
+    const rCtx = ringCanvas.getContext('2d');
+    if (rCtx) {
+      rCtx.translate(ringSize / 2, ringSize / 2);
+      const facets = 16;
+      const rInner = 226;
+      const rOuter = 264;
+      for (let i = 0; i < facets; i += 1) {
+        const a = (i / facets) * Math.PI * 2;
+        const aNext = ((i + 0.5) / facets) * Math.PI * 2;
+
+        rCtx.fillStyle = i % 2 === 0
+          ? 'rgba(165, 98, 219, 0.16)'
+          : 'rgba(245, 158, 11, 0.14)';
+        rCtx.strokeStyle = 'rgba(222, 156, 154, 0.28)';
+        rCtx.lineWidth = 1.25;
+
+        rCtx.beginPath();
+        rCtx.moveTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
+        rCtx.lineTo(Math.cos(aNext) * rOuter, Math.sin(aNext) * rOuter);
+        rCtx.lineTo(Math.cos(a + (Math.PI * 2) / facets) * rInner, Math.sin(a + (Math.PI * 2) / facets) * rInner);
+        rCtx.closePath();
+        rCtx.fill();
+        rCtx.stroke();
+      }
+
+      rCtx.strokeStyle = palette.roseGoldGlow;
+      rCtx.lineWidth = 1.5;
+      rCtx.beginPath();
+      rCtx.arc(0, 0, rOuter + 6, 0, Math.PI * 2);
+      rCtx.stroke();
+    }
+    this._dualRingCache = ringCanvas;
   }
 
   _paintSoftBloom(ctx, cx, cy, radius, innerColor, midColor) {

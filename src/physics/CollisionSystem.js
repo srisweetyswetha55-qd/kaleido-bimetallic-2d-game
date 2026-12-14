@@ -127,6 +127,7 @@ export class CollisionSystem {
         const hit = this._resolveCircleStatic(player, playerR, act.anchorX, act.anchorY, 14, 0.15);
         if (hit) {
           summary.solidHits += 1;
+          this._clearBlockedTarget(player, act.anchorX, act.anchorY, playerR + 14);
           this._spawnContactEffect(hit.cx, hit.cy, 'amber');
         }
       }
@@ -165,6 +166,17 @@ export class CollisionSystem {
         const hit = this._resolveCircleStatic(player, playerR, closest.x, closest.y, b.halfWidth, 0.2);
         if (hit) {
           summary.solidHits += 1;
+          if (player.moveTarget) {
+            const targetClosest = CollisionSystem.closestPointOnSegment(
+              player.moveTarget.x,
+              player.moveTarget.y,
+              b.x1,
+              b.y1,
+              b.x2,
+              b.y2
+            );
+            this._clearBlockedTarget(player, targetClosest.x, targetClosest.y, playerR + b.halfWidth);
+          }
           this._spawnContactEffect(hit.cx, hit.cy, 'amethyst');
         }
       }
@@ -303,6 +315,15 @@ export class CollisionSystem {
     }
 
     return hits;
+  }
+
+  _clearBlockedTarget(player, obsX, obsY, minClearR) {
+    if (!player.moveTarget) return;
+    const dx = player.moveTarget.x - obsX;
+    const dy = player.moveTarget.y - obsY;
+    if (dx * dx + dy * dy <= minClearR * minClearR) {
+      player.moveTarget = null;
+    }
   }
 
   _spawnContactEffect(x, y, tone) {

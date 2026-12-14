@@ -160,37 +160,6 @@ export class PlayerShard {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Enforce valid arena bounds and flash wall if pushed against edge
-    const { arena } = this.config.layout;
-    const minX = arena.left + pCfg.radius;
-    const maxX = arena.right - pCfg.radius;
-    const minY = arena.top + pCfg.radius;
-    const maxY = arena.bottom - pCfg.radius;
-
-    if (this.x < minX) {
-      this.x = minX;
-      this.vx = 0;
-      this.boundaryFlashes.left = 0.4;
-      if (this.moveTarget) this.moveTarget.x = Math.max(minX, this.moveTarget.x);
-    } else if (this.x > maxX) {
-      this.x = maxX;
-      this.vx = 0;
-      this.boundaryFlashes.right = 0.4;
-      if (this.moveTarget) this.moveTarget.x = Math.min(maxX, this.moveTarget.x);
-    }
-
-    if (this.y < minY) {
-      this.y = minY;
-      this.vy = 0;
-      this.boundaryFlashes.top = 0.4;
-      if (this.moveTarget) this.moveTarget.y = Math.max(minY, this.moveTarget.y);
-    } else if (this.y > maxY) {
-      this.y = maxY;
-      this.vy = 0;
-      this.boundaryFlashes.bottom = 0.4;
-      if (this.moveTarget) this.moveTarget.y = Math.min(maxY, this.moveTarget.y);
-    }
-
     // Spawn smooth motion trail motes when gliding
     const speed = Math.hypot(this.vx, this.vy);
     if (speed > 35) {

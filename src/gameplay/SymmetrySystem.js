@@ -192,6 +192,9 @@ export class SymmetrySystem {
 
     // 3. PlayerShard proximity interaction (Space / Q / E)
     if (this.linkedShard) {
+      if (input.isKeyDown('KeyQ') || input.isKeyDown('KeyE')) {
+        result.consumedKeysQE = true;
+      }
       if (input.wasKeyPressed('Space')) {
         this.linkedShard.rotateBySteps(1);
         result.rotatedShards.push(this.linkedShard);
@@ -199,12 +202,10 @@ export class SymmetrySystem {
       }
       if (input.wasKeyPressed('KeyE')) {
         this.linkedShard.rotateBySteps(1);
-        result.consumedKeysQE = true;
         result.rotatedShards.push(this.linkedShard);
         result.heatDelta += 4;
       } else if (input.wasKeyPressed('KeyQ')) {
         this.linkedShard.rotateBySteps(-1);
-        result.consumedKeysQE = true;
         result.rotatedShards.push(this.linkedShard);
         result.heatDelta += 4;
       }
