@@ -33,6 +33,7 @@ export class Engine {
     this._onFrame = this._tick.bind(this);
     this._onResize = this.resize.bind(this);
     this._onVisibilityChange = this._handleVisibilityChange.bind(this);
+    this._resizeObserver = null;
   }
 
   start() {
@@ -42,7 +43,13 @@ export class Engine {
     this.resize();
 
     window.addEventListener('resize', this._onResize);
+    window.addEventListener('orientationchange', this._onResize);
     document.addEventListener('visibilitychange', this._onVisibilityChange);
+
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this._resizeObserver = new ResizeObserver(this._onResize);
+      this._resizeObserver.observe(this.canvas.parentElement);
+    }
 
     this._lastTime = performance.now();
     this._rafId = requestAnimationFrame(this._onFrame);
@@ -57,7 +64,13 @@ export class Engine {
       this._rafId = null;
     }
 
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
+
     window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('orientationchange', this._onResize);
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
   }
 

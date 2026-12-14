@@ -1,53 +1,54 @@
+import { FantasyBackground } from '../core/FantasyBackground.js';
+
 /**
- * Initial starter scene verifying the 2D canvas, game loop, and input pipeline.
+ * Initial stage scene showcasing the responsive dark fantasy 2D canvas setup.
  */
 export class BootScene {
   constructor() {
     this.angle = 0;
     this.fps = 0;
+    this.background = null;
   }
 
-  enter() {
+  enter(context) {
     this.angle = 0;
+    this.background = new FantasyBackground(context.config);
   }
 
   update(dt, _context, stats) {
     this.angle += dt * 0.65;
     this.fps = stats ? stats.fps : 0;
+    if (this.background) {
+      this.background.update(dt);
+    }
   }
 
   render(ctx, context) {
-    const { width, height, palette, title, version } = context.config;
+    const { width, height, palette, title, version, layout } = context.config;
     const { pointer } = context.input;
 
-    // Clear frame
-    ctx.fillStyle = palette.background;
-    ctx.fillRect(0, 0, width, height);
-
-    this._drawGrid(ctx, width, height, palette.grid);
-    this._drawBimetallicEmblem(ctx, width / 2, height / 2 - 20, palette);
-    this._drawOverlayText(ctx, width, height, palette, title, version, pointer);
-  }
-
-  _drawGrid(ctx, width, height, color) {
-    const spacing = 48;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-
-    for (let x = spacing; x < width; x += spacing) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-    }
-    for (let y = spacing; y < height; y += spacing) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
+    if (this.background) {
+      this.background.render(ctx);
+    } else {
+      ctx.fillStyle = palette.background;
+      ctx.fillRect(0, 0, width, height);
     }
 
-    ctx.stroke();
+    this._drawBimetallicEmblem(ctx, layout.center.x, layout.center.y - 24, palette);
+    this._drawOverlayText(ctx, width, height, palette, title, version, pointer, layout);
   }
 
   _drawBimetallicEmblem(ctx, cx, cy, palette) {
+    // Soft ambient forge/frost halo behind emblem
+    const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, 120);
+    halo.addColorStop(0, 'rgba(110, 196, 232, 0.14)');
+    halo.addColorStop(0.55, 'rgba(217, 119, 69, 0.08)');
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 120, 0, Math.PI * 2);
+    ctx.fill();
+
     // Outer copper arcs
     ctx.save();
     ctx.translate(cx, cy);
@@ -83,29 +84,31 @@ export class BootScene {
     ctx.restore();
   }
 
-  _drawOverlayText(ctx, width, height, palette, title, version, pointer) {
+  _drawOverlayText(ctx, width, height, palette, title, version, pointer, layout) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = palette.textPrimary;
     ctx.font = '700 34px system-ui, -apple-system, sans-serif';
-    ctx.fillText(title.toUpperCase(), width / 2, height / 2 + 125);
+    ctx.fillText(title.toUpperCase(), layout.center.x, layout.center.y + 122);
 
     ctx.fillStyle = palette.textMuted;
     ctx.font = '500 16px system-ui, -apple-system, sans-serif';
     ctx.fillText(
-      `v${version}  •  2D Canvas Engine Ready (${width}×${height})`,
-      width / 2,
-      height / 2 + 162
+      `v${version}  •  Dark Fantasy 2D Stage Ready (${width}×${height})`,
+      layout.center.x,
+      layout.center.y + 158
     );
 
-    // Subtle diagnostic corner readout
+    // Corner telemetry inside safe-area bounds
+    const padX = layout.safeArea.x + 12;
+    const padY = layout.safeArea.y + 10;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = palette.textMuted;
     const px = Math.round(pointer.x);
     const py = Math.round(pointer.y);
-    ctx.fillText(`FPS: ${this.fps}  |  Pointer: ${px}, ${py}`, 18, 16);
+    ctx.fillText(`FPS: ${this.fps}  |  Pointer: ${px}, ${py}`, padX, padY);
   }
 }
