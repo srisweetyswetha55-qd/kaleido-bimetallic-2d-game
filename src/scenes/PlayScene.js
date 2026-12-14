@@ -1,13 +1,15 @@
+import { PlayerShard } from '../entities/PlayerShard.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Maintains live HUD telemetry (level, heat, stability, timer, objective, score).
+ * Connects keyboard and mouse player controls to the PlayerShard and live HUD.
  */
 export class PlayScene {
   constructor() {
     this.time = 0;
     this.environment = null;
+    this.player = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -15,9 +17,19 @@ export class PlayScene {
     this.time = 0;
     this.hudState = this._createInitialHudState();
     this.environment = context.environment || new VisualEnvironment(context.config);
+    this.player = new PlayerShard(context.config);
 
+    if (context.input) {
+      context.input.reset();
+    }
     if (context.hud) {
       context.hud.update(this.hudState);
+    }
+  }
+
+  exit(context) {
+    if (context.input) {
+      context.input.reset();
     }
   }
 
@@ -37,13 +49,24 @@ export class PlayScene {
       this.environment.update(dt, envOptions);
     }
 
+    if (this.player && context.input) {
+      const events = this.player.update(dt, context.input);
+      if (events.pulsed) {
+        this.hudState.heat = Math.min(100, this.hudState.heat + 12);
+      }
+    }
+
+    // Gradually cool thermal heat toward sanctuary baseline (32%)
+    const baselineHeat = 32;
+    this.hudState.heat += (baselineHeat - this.hudState.heat) * Math.min(1, dt * 1.1);
+
     if (context.hud) {
       context.hud.update(this.hudState);
     }
   }
 
   render(ctx, context) {
-    const { width, height, palette } = context.config;
+    const { width, height, palette, layout } = context.config;
     const { pointer } = context.input;
     const settings = context.settings;
     const envOptions = settings
@@ -57,10 +80,19 @@ export class PlayScene {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Subtle pointer aim reticle in Rose Gold & Amber
+    // Subtle playable sanctuary boundary guide
+    this._drawArenaBounds(ctx, layout.arena);
+
+    if (this.player) {
+      this.player.render(ctx);
+    }
+
+    // Pointer reticle & subtle sightline when pointer is inside the canvas
     if (pointer.inside) {
       this._drawReticle(ctx, pointer.x, pointer.y, palette);
     }
+
+    this._drawControlsHint(ctx, width, height, palette);
   }
 
   _createInitialHudState() {
@@ -72,6 +104,19 @@ export class PlayScene {
       heat: 32,
       stability: 100,
     };
+  }
+
+  _drawArenaBounds(ctx, arena) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(222, 156, 154, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      arena.left,
+      arena.top,
+      arena.right - arena.left,
+      arena.bottom - arena.top
+    );
+    ctx.restore();
   }
 
   _drawReticle(ctx, x, y, palette) {
@@ -88,6 +133,21 @@ export class PlayScene {
     ctx.beginPath();
     ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  _drawControlsHint(ctx, width, height, palette) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = palette.textMuted;
+    ctx.globalAlpha = 0.78;
+    ctx.fillText(
+      'WASD / Arrows: Move  •  Click: Glide  •  Q / E / Wheel / Right-Click: Rotate  •  Space: Pulse',
+      width / 2,
+      height - 24
+    );
     ctx.restore();
   }
 }

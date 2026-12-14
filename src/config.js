@@ -8,7 +8,7 @@ const SAFE_MARGIN = 32;
 
 export const GAME_CONFIG = Object.freeze({
   title: 'Kaleido Bimetallic',
-  version: '0.5.0',
+  version: '0.6.0',
   width: LOGICAL_WIDTH,
   height: LOGICAL_HEIGHT,
   aspectRatio: LOGICAL_WIDTH / LOGICAL_HEIGHT,
@@ -21,10 +21,29 @@ export const GAME_CONFIG = Object.freeze({
       width: LOGICAL_WIDTH - SAFE_MARGIN * 2,
       height: LOGICAL_HEIGHT - SAFE_MARGIN * 2,
     }),
+    // Playable sanctuary bounds clearing top and bottom HUD panels
+    arena: Object.freeze({
+      left: 72,
+      right: LOGICAL_WIDTH - 72,
+      top: 96,
+      bottom: LOGICAL_HEIGHT - 106,
+    }),
     center: Object.freeze({
       x: LOGICAL_WIDTH / 2,
       y: LOGICAL_HEIGHT / 2,
     }),
+  }),
+  player: Object.freeze({
+    radius: 28,
+    maxSpeed: 390,
+    acceleration: 2400,
+    damping: 10,
+    rotateHoldSpeed: 3.1,
+    rotateStepRad: Math.PI / 6,
+    snapStepRad: Math.PI / 4,
+    angleLerpSpeed: 16,
+    pulseCooldown: 0.22,
+    polarityCooldown: 0.2,
   }),
   palette: Object.freeze({
     background: '#0b0510',
