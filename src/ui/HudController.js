@@ -1,6 +1,6 @@
 /**
  * Manages DOM updates for the in-game Heads-Up Display, guided tutorial checklist,
- * and level completion dialog with dirty-checking.
+ * pause overlay, and level-complete / victory / game-over state modals.
  */
 export class HudController {
   constructor() {
@@ -22,65 +22,126 @@ export class HudController {
     this.elStabilityCard = document.getElementById('hud-stability-card');
 
     this.elTutorialGuide = document.getElementById('hud-tutorial-guide');
+    this.elGuideTitle = document.getElementById('hud-guide-title');
+    this.elGuideBadge = document.getElementById('hud-guide-badge');
     this.elTutorialSteps = document.getElementById('hud-tutorial-steps');
 
-    this.elLevelComplete = document.getElementById('hud-level-complete');
-    this.elLevelCompleteTitle = document.getElementById('level-complete-title');
-    this.elLevelCompleteSummary = document.getElementById('level-complete-summary');
+    // Top-right pause button & Pause modal
+    this.btnPause = document.getElementById('btn-pause');
+    this.elPauseModal = document.getElementById('hud-pause-modal');
+    this.btnResume = document.getElementById('btn-resume');
+    this.btnPauseRestart = document.getElementById('btn-pause-restart');
+    this.btnPauseMenu = document.getElementById('btn-pause-menu');
+
+    // Outcome modal (levelComplete | victory | gameOver)
+    this.elOutcomeModal = document.getElementById('hud-outcome-modal');
+    this.elOutcomeCard = document.getElementById('hud-outcome-card');
+    this.elOutcomeEyebrow = document.getElementById('outcome-eyebrow');
+    this.elOutcomeTitle = document.getElementById('outcome-modal-title');
+    this.elOutcomeMessage = document.getElementById('outcome-message');
+    this.elOutcomeSummary = document.getElementById('outcome-summary');
+
     this.btnNextLevel = document.getElementById('btn-next-level');
+    this.btnOutcomeRetry = document.getElementById('btn-outcome-retry');
+    this.btnOutcomeRestart = document.getElementById('btn-outcome-restart');
+    this.btnOutcomeMenu = document.getElementById('btn-outcome-menu');
 
-    this._onNextLevel = null;
-    if (this.btnNextLevel) {
-      this.btnNextLevel.addEventListener('click', () => {
-        if (this._onNextLevel) this._onNextLevel();
-      });
-    }
-
+    this._actions = {};
+    this._bindButtons();
     this._cache = {};
   }
 
   /**
-   * Registers callback for the "Enter Next Chamber" button on level completion.
-   * @param {Function} callback
+   * Registers callbacks for Pause, Resume, Next Level, Retry, Restart, and Main Menu.
+   * @param {{
+   *   onPauseToggle?: Function,
+   *   onResume?: Function,
+   *   onNextLevel?: Function,
+   *   onRetryLevel?: Function,
+   *   onRestartGame?: Function,
+   *   onReturnMenu?: Function
+   * }} actions
    */
-  setNextLevelHandler(callback) {
-    this._onNextLevel = callback;
+  setActions(actions) {
+    this._actions = actions || {};
   }
 
-  showLevelComplete({ title, summary }) {
-    if (!this.elLevelComplete) return;
-    if (this.elLevelCompleteTitle) {
-      this.elLevelCompleteTitle.textContent = title;
+  showPauseModal() {
+    this.hideOutcomeModal();
+    if (this.elPauseModal) {
+      this.elPauseModal.hidden = false;
     }
-    if (this.elLevelCompleteSummary) {
-      this.elLevelCompleteSummary.textContent = summary;
-    }
-    this.elLevelComplete.hidden = false;
-    if (this.btnNextLevel) {
-      this.btnNextLevel.focus();
+    if (this.btnResume) {
+      this.btnResume.focus();
     }
   }
 
-  hideLevelComplete() {
-    if (this.elLevelComplete) {
-      this.elLevelComplete.hidden = true;
+  hidePauseModal() {
+    if (this.elPauseModal) {
+      this.elPauseModal.hidden = true;
     }
   }
 
   /**
-   * Synchronizes HUD elements and tutorial guide with current game state.
+   * Displays the Level Complete, Victory, or Game Over modal.
    * @param {{
-   *   level: number,
-   *   objective: string,
-   *   elapsedSeconds: number,
-   *   score: number,
-   *   heat: number,
-   *   heatTierId?: string,
-   *   heatTierLabel?: string,
-   *   heatTrend?: 'rising'|'falling'|'steady',
-   *   stability: number,
-   *   tutorialSteps?: Array<{ id: string, label: string, done: boolean, active: boolean }>
-   * }} state
+   *   outcome: 'levelComplete'|'victory'|'gameOver',
+   *   eyebrow: string,
+   *   title: string,
+   *   message: string,
+   *   summary: string
+   * }} data
+   */
+  showOutcomeModal({ outcome, eyebrow, title, message, summary }) {
+    this.hidePauseModal();
+    if (!this.elOutcomeModal) return;
+
+    if (this.elOutcomeCard) {
+      this.elOutcomeCard.setAttribute('data-outcome', outcome);
+    }
+    if (this.elOutcomeEyebrow) this.elOutcomeEyebrow.textContent = eyebrow;
+    if (this.elOutcomeTitle) this.elOutcomeTitle.textContent = title;
+    if (this.elOutcomeMessage) this.elOutcomeMessage.textContent = message;
+    if (this.elOutcomeSummary) this.elOutcomeSummary.textContent = summary;
+
+    const isLevelComplete = outcome === 'levelComplete';
+    const isVictory = outcome === 'victory';
+    const isGameOver = outcome === 'gameOver';
+
+    if (this.btnNextLevel) this.btnNextLevel.hidden = !isLevelComplete;
+    if (this.btnOutcomeRetry) this.btnOutcomeRetry.hidden = isVictory;
+    if (this.btnOutcomeRestart) {
+      this.btnOutcomeRestart.hidden = isLevelComplete;
+      const label = this.btnOutcomeRestart.querySelector('.btn-label');
+      if (label) label.textContent = isVictory ? 'Play Again' : 'Restart Run';
+    }
+    if (this.btnOutcomeMenu) this.btnOutcomeMenu.hidden = false;
+
+    this.elOutcomeModal.hidden = false;
+
+    const primaryFocus = isLevelComplete
+      ? this.btnNextLevel
+      : isGameOver
+        ? this.btnOutcomeRetry
+        : this.btnOutcomeRestart;
+    if (primaryFocus) {
+      primaryFocus.focus();
+    }
+  }
+
+  hideOutcomeModal() {
+    if (this.elOutcomeModal) {
+      this.elOutcomeModal.hidden = true;
+    }
+  }
+
+  hideAllStateModals() {
+    this.hidePauseModal();
+    this.hideOutcomeModal();
+  }
+
+  /**
+   * Synchronizes HUD elements and guide panel with current game state.
    */
   update(state) {
     const levelText = String(Math.max(1, Math.floor(state.level ?? 1)));
@@ -133,7 +194,40 @@ export class HudController {
       stability <= 25
     );
 
+    if (state.guideTitle) {
+      this._setText(this.elGuideTitle, 'guideTitle', state.guideTitle);
+    }
+    if (state.guideBadge) {
+      this._setText(this.elGuideBadge, 'guideBadge', state.guideBadge);
+    }
     this._updateTutorialSteps(state.tutorialSteps || []);
+  }
+
+  _bindButtons() {
+    if (this.btnPause) {
+      this.btnPause.addEventListener('click', () => this._actions.onPauseToggle?.());
+    }
+    if (this.btnResume) {
+      this.btnResume.addEventListener('click', () => this._actions.onResume?.());
+    }
+    if (this.btnPauseRestart) {
+      this.btnPauseRestart.addEventListener('click', () => this._actions.onRetryLevel?.());
+    }
+    if (this.btnPauseMenu) {
+      this.btnPauseMenu.addEventListener('click', () => this._actions.onReturnMenu?.());
+    }
+    if (this.btnNextLevel) {
+      this.btnNextLevel.addEventListener('click', () => this._actions.onNextLevel?.());
+    }
+    if (this.btnOutcomeRetry) {
+      this.btnOutcomeRetry.addEventListener('click', () => this._actions.onRetryLevel?.());
+    }
+    if (this.btnOutcomeRestart) {
+      this.btnOutcomeRestart.addEventListener('click', () => this._actions.onRestartGame?.());
+    }
+    if (this.btnOutcomeMenu) {
+      this.btnOutcomeMenu.addEventListener('click', () => this._actions.onReturnMenu?.());
+    }
   }
 
   _updateTutorialSteps(steps) {

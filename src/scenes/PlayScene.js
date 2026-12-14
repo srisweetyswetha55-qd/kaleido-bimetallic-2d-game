@@ -11,8 +11,8 @@ import { TiltingBeamSystem } from '../gameplay/TiltingBeamSystem.js';
 import { CollisionSystem } from '../physics/CollisionSystem.js';
 
 /**
- * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Manages Level 1 (Tutorial Vault), Level 2 (Dual Target Vault), audio, and visual FX.
+ * Active Sanctuary stage scene managing all gameplay states:
+ * playing, paused, levelComplete, victory, and gameOver.
  */
 export class PlayScene {
   constructor() {
@@ -51,12 +51,22 @@ export class PlayScene {
     this.hudState = this._createInitialHudState();
     this._setupLevel(1, context);
 
+    if (context.gameState) {
+      context.gameState.transitionTo('playing');
+    }
     if (context.input) {
       context.input.reset();
     }
     if (context.hud) {
-      context.hud.hideLevelComplete();
-      context.hud.setNextLevelHandler(() => this.advanceLevel(context));
+      context.hud.hideAllStateModals();
+      context.hud.setActions({
+        onPauseToggle: () => this.togglePause(context),
+        onResume: () => this.resumeGame(context),
+        onNextLevel: () => this.advanceLevel(context),
+        onRetryLevel: () => this.retryLevel(context),
+        onRestartGame: () => this.restartGame(context),
+        onReturnMenu: () => context.returnToMenu?.(),
+      });
       context.hud.update(this.hudState);
     }
   }
@@ -66,24 +76,74 @@ export class PlayScene {
       context.input.reset();
     }
     if (context.hud) {
-      context.hud.hideLevelComplete();
+      context.hud.hideAllStateModals();
     }
   }
 
+  togglePause(context) {
+    const gs = context.gameState;
+    if (!gs) return;
+    if (gs.is('playing')) {
+      this.pauseGame(context);
+    } else if (gs.is('paused')) {
+      this.resumeGame(context);
+    }
+  }
+
+  pauseGame(context) {
+    const gs = context.gameState;
+    if (!gs || !gs.transitionTo('paused')) return;
+    if (context.audio) context.audio.playUiClick();
+    if (context.input) context.input.reset();
+    if (context.hud) context.hud.showPauseModal();
+  }
+
+  resumeGame(context) {
+    const gs = context.gameState;
+    if (!gs || !gs.transitionTo('playing')) return;
+    if (context.audio) context.audio.playUiClick();
+    if (context.input) context.input.reset();
+    if (context.hud) context.hud.hidePauseModal();
+  }
+
+  retryLevel(context) {
+    const level = this.levels ? this.levels.currentLevel : 1;
+    if (context.audio) context.audio.playUiClick();
+    if (this.effects) this.effects.triggerTransition(0.45);
+    if (context.gameState) context.gameState.transitionTo('playing');
+    if (context.hud) context.hud.hideAllStateModals();
+    if (context.input) context.input.reset();
+
+    this._setupLevel(level, context);
+    if (context.hud) context.hud.update(this.hudState);
+  }
+
+  restartGame(context) {
+    if (context.audio) context.audio.playUiClick();
+    if (this.effects) this.effects.triggerTransition(0.5);
+    if (context.gameState) context.gameState.transitionTo('playing');
+    if (context.hud) context.hud.hideAllStateModals();
+    if (context.input) context.input.reset();
+
+    this.hudState = this._createInitialHudState();
+    this._setupLevel(1, context);
+    if (context.hud) context.hud.update(this.hudState);
+  }
+
   advanceLevel(context) {
+    const gs = context.gameState;
     if (!this.levels || !this.levels.completed) return;
-    if (this.effects) {
-      this.effects.triggerTransition(0.5);
-    }
-    if (context.audio) {
-      context.audio.playUiClick();
-    }
+    if (gs && !gs.is('levelComplete')) return;
+
+    if (this.effects) this.effects.triggerTransition(0.5);
+    if (context.audio) context.audio.playUiClick();
+    if (gs) gs.transitionTo('playing');
+    if (context.hud) context.hud.hideAllStateModals();
+    if (context.input) context.input.reset();
+
     const nextLevel = this.levels.currentLevel + 1;
     this._setupLevel(nextLevel, context);
-    if (context.hud) {
-      context.hud.hideLevelComplete();
-      context.hud.update(this.hudState);
-    }
+    if (context.hud) context.hud.update(this.hudState);
   }
 
   _setupLevel(levelNumber, context) {
@@ -100,25 +160,32 @@ export class PlayScene {
     this.beam.reset();
     this.payload.reset();
 
-    // Build split-lane stained-glass barriers for Level 2+ (leaving central fulcrum crossing open)
+    // Reset player to clear starting lane position
+    const { arena, center } = context.config.layout;
     if (spec.splitLanes) {
-      const { arena, center } = context.config.layout;
       this.barriers = [
         { x1: center.x, y1: arena.top + 8, x2: center.x, y2: 248, halfWidth: 10 },
         { x1: center.x, y1: 482, x2: center.x, y2: arena.bottom - 8, halfWidth: 10 },
       ];
       this.player.x = center.x - 108;
       this.player.y = center.y + 72;
-      this.player.vx = 0;
-      this.player.vy = 0;
-      this.player.moveTarget = null;
     } else {
       this.barriers = [];
+      this.player.x = center.x;
+      this.player.y = center.y + 82;
     }
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.moveTarget = null;
 
     this.hudState.level = levelNumber;
     this.hudState.heat = context.config.bimetallic.referenceTemp;
+    this.hudState.heatTierId = 'temperate';
+    this.hudState.heatTierLabel = 'TEMPERATE';
+    this.hudState.heatTrend = 'steady';
     this.hudState.stability = 100;
+    this.hudState.guideTitle = `Level ${spec.level} • ${spec.name}`;
+    this.hudState.guideBadge = spec.isTutorial ? 'Guided Trial' : 'Split-Lane Trial';
     this.hudState.objective = `${spec.name} • Prisms 0/${spec.shardCount} • Latches 0/${spec.latchCount}`;
     this.hudState.tutorialSteps = this.levels.evaluate(0, {
       alignedCount: 0,
@@ -134,11 +201,13 @@ export class PlayScene {
   update(dt, context) {
     this.time += dt;
     const audio = context.audio || null;
+    const gs = context.gameState || null;
+    const currentState = gs ? gs.state : 'playing';
 
     const settings = context.settings;
     const envOptions = settings
       ? {
-          clockworkMotion: settings.get('clockworkMotion'),
+          clockworkMotion: settings.get('clockworkMotion') && currentState !== 'paused',
           ambientFx: settings.get('ambientFx'),
         }
       : undefined;
@@ -150,13 +219,18 @@ export class PlayScene {
       this.effects.update(dt);
     }
 
-    // Pause simulation while displaying level completion overlay
-    if (this.levels && this.levels.completed) {
-      if (this.symmetry) {
-        this.symmetry.update(dt, context.input, this.player);
+    // Handle Pause / Resume hotkeys (P or Escape)
+    if (context.input && (context.input.wasKeyPressed('KeyP') || context.input.wasKeyPressed('Escape'))) {
+      if (currentState === 'playing' || currentState === 'paused') {
+        this.togglePause(context);
+        return;
       }
-      if (context.input && (context.input.wasKeyPressed('Enter') || context.input.wasKeyPressed('Space'))) {
-        this.advanceLevel(context);
+    }
+
+    // Freeze gameplay simulation during Pause, Level Complete, Victory, or Game Over
+    if (currentState !== 'playing') {
+      if (currentState === 'levelComplete' && this.symmetry) {
+        this.symmetry.update(dt, context.input, this.player);
       }
       return;
     }
@@ -166,26 +240,9 @@ export class PlayScene {
     if (this.symmetry && this.player && context.input) {
       const spec = this.levels.getLevelSpec(this.levels.currentLevel);
 
-      // Allow reforging the fragile crystal payload if fractured
-      if (
-        this.payload &&
-        this.payload.isFractured &&
-        (context.input.wasKeyPressed('Space') || context.input.wasKeyPressed('KeyR'))
-      ) {
-        this.payload.reset();
-        if (this.beam) this.beam.reset();
-        this.hudState.heat = context.config.bimetallic.referenceTemp;
-        this.hudState.stability = this.payload.stability;
-        if (audio) audio.playShardAligned();
-        if (this.effects) {
-          this.effects.spawnSuccessBurst(this.payload.x, this.payload.y, 'REFORGED');
-        }
-      }
-
       const symResult = this.symmetry.update(dt, context.input, this.player);
       const playerEvents = this.player.update(dt, context.input, symResult);
 
-      // Shard rotation & alignment SFX + VFX
       for (const shard of symResult.rotatedShards) {
         if (audio) audio.playShardRotate();
         if (this.effects) this.effects.spawnShardRotateFx(shard.x, shard.y, shard.angle);
@@ -212,7 +269,6 @@ export class PlayScene {
       this.hudState.score += symResult.scoreDelta;
       this.hudState.level = spec.level;
 
-      // Ambient thermal drift toward reference temperature (faster in Level 2+)
       const manualAdjusting = context.input.isKeyDown('KeyZ') || context.input.isKeyDown('KeyX');
       if (!manualAdjusting) {
         const refTemp = context.config.bimetallic.referenceTemp;
@@ -305,7 +361,6 @@ export class PlayScene {
         });
         this.hudState.stability = payloadRes.stability;
 
-        // Crystal impact & ambient particle FX
         if (payloadRes.justImpacted || payloadRes.justFractured) {
           if (audio) audio.playCrystalImpact();
           if (this.effects) {
@@ -326,6 +381,13 @@ export class PlayScene {
             );
           }
         }
+
+        // Lose condition: Heart Crystal shattered -> Game Over
+        if (payloadRes.isFractured) {
+          this._handleGameOver(context, heatResult ? heatResult.tierId : 'temperate');
+          if (context.hud) context.hud.update(this.hudState);
+          return;
+        }
       }
 
       if (this.collisions) {
@@ -339,7 +401,7 @@ export class PlayScene {
         });
       }
 
-      // Evaluate level completion conditions
+      // Evaluate level completion conditions -> Level Complete or Final Victory
       const evalResult = this.levels.evaluate(dt, {
         alignedCount: symResult.alignedCount,
         totalShards: symResult.totalCount,
@@ -356,26 +418,77 @@ export class PlayScene {
       this.hudState.tutorialSteps = evalResult.steps;
 
       if (evalResult.justCompleted) {
-        this.hudState.score += spec.completionBonus;
-        this.symmetry.triggerHarmonyBurst();
-        if (audio) audio.playLevelComplete();
-        if (this.effects) {
-          this.effects.triggerSuccessScreenFlash(0.42);
-          this.effects.spawnSuccessBurst(this.symmetry.center.x, this.symmetry.center.y);
-        }
-        if (context.hud) {
-          const scoreStr = Math.floor(this.hudState.score).toLocaleString('en-US');
-          context.hud.showLevelComplete({
-            title: `${spec.name} Cleared`,
-            summary: `Score: ${scoreStr}  •  Stability: ${Math.round(this.hudState.stability)}%  •  Bonus: +${spec.completionBonus}`,
-          });
-        }
+        this._handleLevelCleared(context, spec);
       }
     }
 
     if (context.hud) {
       context.hud.update(this.hudState);
     }
+  }
+
+  _handleLevelCleared(context, spec) {
+    this.hudState.score += spec.completionBonus;
+    this.symmetry.triggerHarmonyBurst();
+    if (context.audio) context.audio.playLevelComplete();
+    if (this.effects) {
+      this.effects.triggerSuccessScreenFlash(0.42);
+      this.effects.spawnSuccessBurst(this.symmetry.center.x, this.symmetry.center.y);
+    }
+
+    const isVictory = Boolean(spec.isFinalLevel);
+    const nextState = isVictory ? 'victory' : 'levelComplete';
+    if (context.gameState) {
+      context.gameState.transitionTo(nextState, { level: spec.level });
+    }
+    if (context.input) {
+      context.input.reset();
+    }
+
+    if (context.hud) {
+      const scoreStr = Math.floor(this.hudState.score).toLocaleString('en-US');
+      const timeStr = this._formatTime(this.hudState.elapsedSeconds);
+      context.hud.showOutcomeModal({
+        outcome: nextState,
+        eyebrow: isVictory ? 'Grand Resonance Achieved' : 'Chamber Harmonized',
+        title: isVictory ? 'Sanctuary Restored — Victory' : `${spec.name} Cleared`,
+        message: spec.completionMessage,
+        summary: `Score: ${scoreStr}  •  Time: ${timeStr}  •  Bonus: +${spec.completionBonus}`,
+      });
+    }
+  }
+
+  _handleGameOver(context, heatTierId) {
+    if (context.audio) context.audio.playGameOver();
+    if (context.gameState) {
+      context.gameState.transitionTo('gameOver', { level: this.levels.currentLevel });
+    }
+    if (context.input) {
+      context.input.reset();
+    }
+
+    if (context.hud) {
+      const scoreStr = Math.floor(this.hudState.score).toLocaleString('en-US');
+      const timeStr = this._formatTime(this.hudState.elapsedSeconds);
+      const causeMsg = heatTierId === 'overheat'
+        ? 'Sustained thermal overload shattered the fragile Heart Crystal.'
+        : 'Excessive cradle imbalance and impacts shattered the Heart Crystal.';
+
+      context.hud.showOutcomeModal({
+        outcome: 'gameOver',
+        eyebrow: 'Crystal Fractured',
+        title: 'Sanctuary Lost — Game Over',
+        message: causeMsg,
+        summary: `Chamber ${this.levels.currentLevel}  •  Score: ${scoreStr}  •  Time: ${timeStr}`,
+      });
+    }
+  }
+
+  _formatTime(totalSeconds) {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
   render(ctx, context) {
@@ -464,6 +577,8 @@ export class PlayScene {
       heatTierLabel: 'TEMPERATE',
       heatTrend: 'steady',
       stability: 100,
+      guideTitle: 'Level 1 • Tutorial Vault',
+      guideBadge: 'Guided Trial',
       tutorialSteps: [],
     };
   }
@@ -553,7 +668,7 @@ export class PlayScene {
     ctx.fillStyle = palette.textMuted;
     ctx.globalAlpha = 0.78;
     ctx.fillText(
-      'Click Shard / Wheel: Rotate  •  WASD: Move  •  Z / X: Cool / Heat Strips  •  Space: Pulse',
+      'Click Shard / Wheel: Rotate  •  WASD: Move  •  Z / X: Cool / Heat Strips  •  P / ESC: Pause',
       width / 2,
       height - 24
     );

@@ -60,7 +60,7 @@
           </nav>
 
           <footer class="menu-footer">
-            <span class="version-badge">v0.17.0</span>
+            <span class="version-badge">v0.18.0</span>
             <span class="footer-divider" aria-hidden="true"></span>
             <span id="menu-asset-status">Loading Sprites...</span>
           </footer>
@@ -208,45 +208,90 @@
           </div>
 
           <div class="hud-cluster hud-cluster--right">
-            <button type="button" id="btn-return-menu" class="hud-pill-btn" title="Return to Main Menu (ESC)">
+            <button type="button" id="btn-pause" class="hud-pill-btn" title="Pause Game (P or ESC)">
               <span class="btn-glyph" aria-hidden="true"></span>
+              <span>Pause</span>
+            </button>
+            <button type="button" id="btn-return-menu" class="hud-pill-btn" title="Return to Main Menu">
               <span>Menu</span>
             </button>
           </div>
         </div>
 
-        <!-- Guided Tutorial Instructions (Level 1: Tutorial Vault) -->
+        <!-- Guided Instructions (Tutorial & Dual Target) -->
         <aside id="hud-tutorial-guide" class="hud-panel hud-tutorial-guide" aria-label="Guided Instructions" hidden>
           <div class="tutorial-guide-head">
-            <span class="hud-label">Level 1 • Tutorial Vault</span>
-            <span class="tutorial-badge">Guided Trial</span>
+            <span id="hud-guide-title" class="hud-label">Level 1 • Tutorial Vault</span>
+            <span id="hud-guide-badge" class="tutorial-badge">Guided Trial</span>
           </div>
           <ul id="hud-tutorial-steps" class="tutorial-steps"></ul>
         </aside>
 
-        <!-- Level Completion Modal -->
+        <!-- Pause Modal -->
         <div
-          id="hud-level-complete"
-          class="hud-level-complete"
+          id="hud-pause-modal"
+          class="hud-state-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="level-complete-title"
+          aria-labelledby="pause-modal-title"
           hidden
         >
-          <div class="hud-panel level-complete-card">
+          <div class="hud-panel state-card" data-outcome="paused">
             <p class="menu-eyebrow">
               <span class="ornament-diamond" aria-hidden="true"></span>
-              <span>Sanctuary Harmonized</span>
+              <span>Sanctuary Suspended</span>
               <span class="ornament-diamond" aria-hidden="true"></span>
             </p>
-            <h2 id="level-complete-title" class="modal-title">Tutorial Vault Cleared</h2>
-            <p id="level-complete-summary" class="level-complete-summary">
-              Score: 0 • Bonus: +750
+            <h2 id="pause-modal-title" class="modal-title">Game Paused</h2>
+            <p class="state-message">All clockwork and thermal trials are held in stasis.</p>
+            <div class="state-actions">
+              <button type="button" id="btn-resume" class="menu-btn menu-btn--primary menu-btn--compact">
+                <span class="btn-glyph" aria-hidden="true"></span>
+                <span class="btn-label">Resume</span>
+              </button>
+              <button type="button" id="btn-pause-restart" class="menu-btn menu-btn--compact">
+                <span class="btn-label">Restart Level</span>
+              </button>
+              <button type="button" id="btn-pause-menu" class="menu-btn menu-btn--compact menu-btn--ghost">
+                <span class="btn-label">Main Menu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Complete / Victory / Game Over Modal -->
+        <div
+          id="hud-outcome-modal"
+          class="hud-state-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="outcome-modal-title"
+          hidden
+        >
+          <div class="hud-panel state-card" id="hud-outcome-card" data-outcome="levelComplete">
+            <p class="menu-eyebrow">
+              <span class="ornament-diamond" aria-hidden="true"></span>
+              <span id="outcome-eyebrow">Sanctuary Harmonized</span>
+              <span class="ornament-diamond" aria-hidden="true"></span>
             </p>
-            <button type="button" id="btn-next-level" class="menu-btn menu-btn--primary menu-btn--compact">
-              <span class="btn-glyph" aria-hidden="true"></span>
-              <span class="btn-label">Enter Next Chamber</span>
-            </button>
+            <h2 id="outcome-modal-title" class="modal-title">Tutorial Vault Cleared</h2>
+            <p id="outcome-message" class="state-message"></p>
+            <p id="outcome-summary" class="state-summary hud-tabular">Score: 0</p>
+            <div class="state-actions">
+              <button type="button" id="btn-next-level" class="menu-btn menu-btn--primary menu-btn--compact">
+                <span class="btn-glyph" aria-hidden="true"></span>
+                <span class="btn-label">Next Level</span>
+              </button>
+              <button type="button" id="btn-outcome-retry" class="menu-btn menu-btn--compact">
+                <span class="btn-label">Retry Level</span>
+              </button>
+              <button type="button" id="btn-outcome-restart" class="menu-btn menu-btn--compact">
+                <span class="btn-label">Restart Run</span>
+              </button>
+              <button type="button" id="btn-outcome-menu" class="menu-btn menu-btn--compact menu-btn--ghost">
+                <span class="btn-label">Main Menu</span>
+              </button>
+            </div>
           </div>
         </div>
 

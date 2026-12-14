@@ -178,12 +178,9 @@ export class MainMenuController {
 
     this.settings.onChange(() => this._syncSettingsUI());
 
-    // Keyboard navigation & Escape modal dismissal
+    // Keyboard navigation & Escape modal dismissal (only active while Main Menu is visible)
     window.addEventListener('keydown', (event) => {
       if (this.overlay && this.overlay.classList.contains('is-hidden')) {
-        if (event.code === 'Escape') {
-          this.onReturnMenu();
-        }
         return;
       }
 

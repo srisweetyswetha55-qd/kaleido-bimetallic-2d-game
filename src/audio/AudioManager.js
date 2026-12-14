@@ -205,6 +205,21 @@ export class AudioManager {
     });
   }
 
+  playGameOver() {
+    if (!this._canPlaySfx()) return;
+    const notes = [293.66, 261.63, 220.0, 174.61];
+    notes.forEach((f, idx) => {
+      this._playTone({
+        freq: f,
+        endFreq: f * 0.96,
+        type: 'triangle',
+        duration: 0.38,
+        volume: 0.14,
+        delay: idx * 0.11,
+      });
+    });
+  }
+
   _bindUnlock() {
     const onGesture = () => {
       this.unlock();

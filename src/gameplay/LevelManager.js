@@ -5,6 +5,7 @@
 export class LevelManager {
   constructor() {
     this.currentLevel = 1;
+    this.maxCampaignLevel = 3;
     this.completed = false;
     this.completionTimer = 0;
   }
@@ -19,6 +20,8 @@ export class LevelManager {
         level: 1,
         name: 'Tutorial Vault',
         subtitle: 'Awaken the Bimetallic Sanctuary',
+        completionMessage:
+          'The Tutorial Vault resonates in harmony. Prepare for split-lane thermal mastery in the Dual Target Vault.',
         axisCount: 1,
         shardCount: 2,
         latchCount: 1,
@@ -29,6 +32,7 @@ export class LevelManager {
         beamTorqueScale: 1,
         latchPresets: [{ temp: 62, tierId: 'harmonic' }],
         isTutorial: true,
+        isFinalLevel: false,
         completionBonus: 750,
       };
     }
@@ -38,6 +42,8 @@ export class LevelManager {
         level: 2,
         name: 'Dual Target Vault',
         subtitle: 'Split-Lane Thermal Calibration',
+        completionMessage:
+          'Both opposing thermal lanes stabilized! Enter the Grand Kaleido Sanctum to restore the Sanctuary.',
         axisCount: 2,
         shardCount: 4,
         latchCount: 2,
@@ -51,14 +57,17 @@ export class LevelManager {
           { temp: 82, tierId: 'surge' },
         ],
         isTutorial: false,
+        isFinalLevel: false,
         completionBonus: 1200,
       };
     }
 
     return {
       level,
-      name: `Clockwork Sanctum ${level}`,
+      name: level === 3 ? 'Grand Kaleido Sanctum' : `Clockwork Sanctum ${level}`,
       subtitle: 'Full Kaleidoscopic Resonance',
+      completionMessage:
+        'All kaleidoscopic chambers harmonized! You mastered bimetallic bending, thermal thresholds, and crystal balance.',
       axisCount: Math.min(4, 2 + Math.floor((level - 2) / 2)),
       shardCount: Math.min(6, 2 + level),
       latchCount: Math.min(4, level),
@@ -74,6 +83,7 @@ export class LevelManager {
         { temp: 14, tierId: 'cryo' },
       ],
       isTutorial: false,
+      isFinalLevel: level >= this.maxCampaignLevel,
       completionBonus: 1200 + (level - 2) * 400,
     };
   }

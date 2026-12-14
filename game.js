@@ -3,6 +3,7 @@ import { AssetManager } from './src/assets/AssetManager.js';
 import { AudioManager } from './src/audio/AudioManager.js';
 import { GAME_CONFIG } from './src/config.js';
 import { Engine } from './src/core/Engine.js';
+import { GameStateManager } from './src/core/GameStateManager.js';
 import { Input } from './src/core/Input.js';
 import { SceneManager } from './src/core/SceneManager.js';
 import { SettingsStore } from './src/core/SettingsStore.js';
@@ -15,7 +16,7 @@ import { MainMenuController } from './src/ui/MainMenuController.js';
 
 /**
  * Entry point for Kaleido Bimetallic.
- * Initializes core 2D systems, assets, audio, VFX, visual environment, Main Menu, and HUD.
+ * Initializes core 2D systems, game state machine, assets, audio, VFX, Main Menu, and HUD.
  */
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -25,20 +26,33 @@ function bootstrap() {
 
   const input = new Input(canvas, GAME_CONFIG);
   const settings = new SettingsStore();
+  const gameState = new GameStateManager('menu');
   const assets = new AssetManager(ASSET_MANIFEST);
   const audio = new AudioManager(settings);
   const effects = new EffectsSystem(GAME_CONFIG);
   const environment = new VisualEnvironment(GAME_CONFIG);
   const hud = new HudController();
+
+  const returnToMenu = () => {
+    effects.triggerTransition(0.45);
+    audio.setMusicMode('menu');
+    hud.hideAllStateModals();
+    gameState.transitionTo('menu');
+    scenes.switchTo('menu');
+    menuUI.showMenu();
+  };
+
   const context = {
     config: GAME_CONFIG,
     input,
     settings,
+    gameState,
     assets,
     audio,
     effects,
     environment,
     hud,
+    returnToMenu,
   };
 
   const scenes = new SceneManager(context);
@@ -57,14 +71,10 @@ function bootstrap() {
       effects.triggerTransition(0.5);
       audio.setMusicMode('play');
       menuUI.hideMenu();
+      gameState.transitionTo('playing');
       scenes.switchTo('play');
     },
-    onReturnMenu: () => {
-      effects.triggerTransition(0.45);
-      audio.setMusicMode('menu');
-      scenes.switchTo('menu');
-      menuUI.showMenu();
-    },
+    onReturnMenu: returnToMenu,
     onPulse: (kind) => {
       if (scenes.currentName === 'menu') {
         menuScene.triggerPulse(kind);
