@@ -1,10 +1,12 @@
 import { PlayerShard } from '../entities/PlayerShard.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
+import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Integrates PlayerShard controls, SymmetrySystem puzzle alignment, and live HUD telemetry.
+ * Integrates PlayerShard controls, SymmetrySystem alignment, BimetallicSystem
+ * thermal-bend mechanics, and live HUD telemetry.
  */
 export class PlayScene {
   constructor() {
@@ -12,6 +14,7 @@ export class PlayScene {
     this.environment = null;
     this.player = null;
     this.symmetry = null;
+    this.bimetallic = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -21,6 +24,8 @@ export class PlayScene {
     this.environment = context.environment || new VisualEnvironment(context.config);
     this.player = new PlayerShard(context.config);
     this.symmetry = new SymmetrySystem(context.config);
+    this.bimetallic = new BimetallicSystem(context.config);
+    this.bimetallic.syncWithShards(this.symmetry.shards);
 
     if (context.input) {
       context.input.reset();
@@ -52,13 +57,13 @@ export class PlayScene {
       this.environment.update(dt, envOptions);
     }
 
-    let symResult = null;
     if (this.symmetry && this.player && context.input) {
-      symResult = this.symmetry.update(dt, context.input, this.player);
+      const symResult = this.symmetry.update(dt, context.input, this.player);
       const playerEvents = this.player.update(dt, context.input, symResult);
 
       if (playerEvents.pulsed) {
-        this.hudState.heat = Math.min(100, this.hudState.heat + 12);
+        const polarityShift = this.player.polarity === 'amber' ? 12 : -12;
+        this.hudState.heat = Math.max(0, Math.min(100, this.hudState.heat + polarityShift));
       }
 
       this.hudState.heat = Math.min(100, this.hudState.heat + symResult.heatDelta);
@@ -66,11 +71,26 @@ export class PlayScene {
       this.hudState.stability = Math.min(100, this.hudState.stability + symResult.stabilityDelta);
       this.hudState.level = this.symmetry.level;
       this.hudState.objective = `Align the Bimetallic Prisms (${symResult.alignedCount}/${symResult.totalCount})`;
-    }
 
-    // Gradually cool thermal heat toward sanctuary baseline (32%)
-    const baselineHeat = 32;
-    this.hudState.heat += (baselineHeat - this.hudState.heat) * Math.min(1, dt * 1.1);
+      // Gentle ambient thermal drift toward reference temperature when not manually calibrating
+      const manualAdjusting = context.input.isKeyDown('KeyZ') || context.input.isKeyDown('KeyX');
+      if (!manualAdjusting) {
+        const refTemp = context.config.bimetallic.referenceTemp;
+        this.hudState.heat += (refTemp - this.hudState.heat) * Math.min(1, dt * 0.32);
+      }
+
+      if (this.bimetallic) {
+        const bimResult = this.bimetallic.update(
+          dt,
+          context.input,
+          this.player,
+          this.symmetry.shards,
+          this.hudState.heat
+        );
+        this.hudState.heat = bimResult.heatOutput;
+        this.hudState.score += bimResult.scoreBonus;
+      }
+    }
 
     if (context.hud) {
       context.hud.update(this.hudState);
@@ -93,6 +113,10 @@ export class PlayScene {
     }
 
     this._drawArenaBounds(ctx, layout.arena);
+
+    if (this.bimetallic) {
+      this.bimetallic.render(ctx);
+    }
 
     if (this.symmetry) {
       this.symmetry.render(ctx, this.player, context.assets);
@@ -154,11 +178,11 @@ export class PlayScene {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+    ctx.font = '500 11.5px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = palette.textMuted;
     ctx.globalAlpha = 0.78;
     ctx.fillText(
-      'Click Shard / Wheel: Rotate  •  WASD / Arrows: Move  •  Space / Q / E near Shard: Align',
+      'Click Shard / Wheel: Rotate  •  WASD: Move  •  Z / X: Cool / Heat Strips  •  Space: Pulse',
       width / 2,
       height - 24
     );

@@ -8,7 +8,7 @@ const SAFE_MARGIN = 32;
 
 export const GAME_CONFIG = Object.freeze({
   title: 'Kaleido Bimetallic',
-  version: '0.8.0',
+  version: '0.9.0',
   width: LOGICAL_WIDTH,
   height: LOGICAL_HEIGHT,
   aspectRatio: LOGICAL_WIDTH / LOGICAL_HEIGHT,
@@ -44,6 +44,17 @@ export const GAME_CONFIG = Object.freeze({
     angleLerpSpeed: 16,
     pulseCooldown: 0.22,
     polarityCooldown: 0.2,
+  }),
+  bimetallic: Object.freeze({
+    referenceTemp: 32,
+    alphaAmber: 0.023,
+    alphaRose: 0.009,
+    bendGain: 1.85,
+    maxBendRad: 1.05,
+    naturalFreq: 9.5,
+    dampingRatio: 0.48,
+    contactWindow: 9,
+    manualHeatRate: 36,
   }),
   palette: Object.freeze({
     background: '#0b0510',
