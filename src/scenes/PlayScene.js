@@ -5,11 +5,12 @@ import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
 import { CircuitLatchSystem } from '../gameplay/CircuitLatchSystem.js';
 import { HeatThresholdSystem } from '../gameplay/HeatThresholdSystem.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
+import { TiltingBeamSystem } from '../gameplay/TiltingBeamSystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
  * Integrates PlayerShard controls, SymmetrySystem, BimetallicSystem,
- * HeatThresholdSystem, CircuitLatchSystem, CrystalPayload, and real-time HUD.
+ * HeatThresholdSystem, CircuitLatchSystem, TiltingBeamSystem, CrystalPayload, and HUD.
  */
 export class PlayScene {
   constructor() {
@@ -20,6 +21,7 @@ export class PlayScene {
     this.bimetallic = null;
     this.heatSystem = null;
     this.circuitSystem = null;
+    this.beam = null;
     this.payload = null;
     this.hudState = this._createInitialHudState();
   }
@@ -35,6 +37,7 @@ export class PlayScene {
     this.heatSystem = new HeatThresholdSystem(context.config, this.hudState.heat);
     this.circuitSystem = new CircuitLatchSystem(context.config);
     this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
+    this.beam = new TiltingBeamSystem(context.config);
     this.payload = new CrystalPayload(context.config);
 
     if (context.input) {
@@ -75,6 +78,7 @@ export class PlayScene {
         (context.input.wasKeyPressed('Space') || context.input.wasKeyPressed('KeyR'))
       ) {
         this.payload.reset();
+        if (this.beam) this.beam.reset();
         this.hudState.heat = context.config.bimetallic.referenceTemp;
         this.hudState.stability = this.payload.stability;
       }
@@ -135,6 +139,15 @@ export class PlayScene {
           : ` • Latches (${circuitRes.latchedCount}/${circuitRes.totalCount})`;
       }
 
+      if (this.beam) {
+        this.beam.update(dt, {
+          actuators: this.bimetallic ? this.bimetallic.actuators : [],
+          payload: this.payload,
+          player: this.player,
+          heatTierId: heatResult ? heatResult.tierId : 'temperate',
+        });
+      }
+
       if (this.payload) {
         const externalStabilityDelta =
           symResult.stabilityDelta +
@@ -142,6 +155,7 @@ export class PlayScene {
           (circuitRes ? circuitRes.stabilityDelta : 0);
 
         const payloadRes = this.payload.update(dt, {
+          beam: this.beam,
           actuators: this.bimetallic ? this.bimetallic.actuators : [],
           player: this.player,
           heatTierId: heatResult ? heatResult.tierId : 'temperate',
@@ -192,8 +206,12 @@ export class PlayScene {
       this.symmetry.render(ctx, this.player, context.assets);
     }
 
+    if (this.beam) {
+      this.beam.render(ctx);
+    }
+
     if (this.payload) {
-      this.payload.render(ctx);
+      this.payload.render(ctx, !this.beam);
     }
 
     if (this.player) {

@@ -59,9 +59,10 @@ export class CrystalPayload {
   }
 
   /**
-   * Runs gravity, cradle tilt, movement detection, and stability updates.
+   * Runs gravity, beam coupling, movement detection, and stability updates.
    * @param {number} dt
    * @param {{
+   *   beam?: import('../gameplay/TiltingBeamSystem.js').TiltingBeamSystem,
    *   actuators?: Array<object>,
    *   player?: import('./PlayerShard.js').PlayerShard,
    *   heatTierId?: string,
@@ -83,6 +84,7 @@ export class CrystalPayload {
 
     const cCfg = this.config.crystalPayload;
     const {
+      beam = null,
       actuators = [],
       player = null,
       heatTierId = 'temperate',
@@ -95,22 +97,18 @@ export class CrystalPayload {
       return this._snapshot();
     }
 
-    // 1. Compute cradle tilt from bimetallic strip asymmetry & thermal turbulence
-    let asymmetricBend = 0;
-    for (const act of actuators) {
-      const side = Math.sign(act.anchorX - this.baseX);
-      asymmetricBend += act.bendAngle * side;
+    // 1. Read live beam tilt directly from TiltingBeamSystem (or fallback to actuator tilt)
+    if (beam) {
+      this.cradleTilt = beam.angle;
+    } else {
+      let asymmetricBend = 0;
+      for (const act of actuators) {
+        const side = Math.sign(act.anchorX - this.baseX);
+        asymmetricBend += act.bendAngle * side;
+      }
+      const targetTilt = Math.max(-0.28, Math.min(0.28, asymmetricBend * 0.14));
+      this.cradleTilt += (targetTilt - this.cradleTilt) * Math.min(1, dt * 5);
     }
-
-    let thermalTremor = 0;
-    if (heatTierId === 'surge') {
-      thermalTremor = Math.sin(this.time * 5.2) * 0.06;
-    } else if (heatTierId === 'overheat') {
-      thermalTremor = Math.sin(this.time * 10.5) * 0.14;
-    }
-
-    const targetTilt = Math.max(-0.28, Math.min(0.28, asymmetricBend * 0.14 + thermalTremor));
-    this.cradleTilt += (targetTilt - this.cradleTilt) * Math.min(1, dt * 5);
 
     // 2. Gravity along tilted curved cradle: a = g * sin(tilt) - g * bowlSlope
     const gravitySlide = cCfg.gravity * Math.sin(this.cradleTilt);
@@ -177,10 +175,16 @@ export class CrystalPayload {
       }
     }
 
-    // Update final 2D world coordinates along tilted curved cradle
-    const curveDrop = cCfg.cradleCurve * this.offsetX * this.offsetX;
-    this.x = this.baseX + this.offsetX * Math.cos(this.cradleTilt);
-    this.y = this.baseY + curveDrop + this.offsetX * Math.sin(this.cradleTilt) - this.heightOffset;
+    // Update final 2D world coordinates along the rotating balance beam
+    if (beam) {
+      const surfacePos = beam.getSurfacePoint(this.offsetX, this.heightOffset);
+      this.x = surfacePos.x;
+      this.y = surfacePos.y;
+    } else {
+      const curveDrop = cCfg.cradleCurve * this.offsetX * this.offsetX;
+      this.x = this.baseX + this.offsetX * Math.cos(this.cradleTilt);
+      this.y = this.baseY + curveDrop + this.offsetX * Math.sin(this.cradleTilt) - this.heightOffset;
+    }
 
     this.speed = Math.hypot(this.vx, this.vyLift);
     this.isMoving = this.speed > 10 || Math.abs(this.offsetX) > 3;
@@ -215,11 +219,16 @@ export class CrystalPayload {
     return this._snapshot();
   }
 
-  /** @param {CanvasRenderingContext2D} ctx */
-  render(ctx) {
+  /**
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {boolean} [drawOwnCradle=false]
+   */
+  render(ctx, drawOwnCradle = false) {
     const { palette } = this.config;
 
-    this._drawCradleBeam(ctx, palette);
+    if (drawOwnCradle) {
+      this._drawCradleBeam(ctx, palette);
+    }
     this._drawCrystalBody(ctx, palette);
     this._drawParticles(ctx, palette);
     this._drawStatusReadout(ctx, palette);
@@ -433,14 +442,14 @@ export class CrystalPayload {
 
     if (this.isFractured) {
       ctx.fillStyle = palette.amberBright;
-      ctx.fillText('CRYSTAL FRACTURED — PRESS SPACE / R TO REFORGE', this.baseX, this.baseY + 34);
+      ctx.fillText('CRYSTAL FRACTURED — PRESS SPACE / R TO REFORGE', this.baseX, this.baseY + 56);
     } else if (!this.isBalanced) {
       ctx.fillStyle = palette.amberBright;
-      ctx.fillText('UNSTABLE — MOVE NEAR CORE TO BALANCE', this.baseX, this.baseY + 34);
+      ctx.fillText('UNSTABLE — BALANCE BEAM NEAR CORE', this.baseX, this.baseY + 56);
     } else {
       ctx.fillStyle = palette.roseGoldLight;
       ctx.globalAlpha = 0.72;
-      ctx.fillText('PAYLOAD BALANCED', this.baseX, this.baseY + 34);
+      ctx.fillText('PAYLOAD BALANCED', this.baseX, this.baseY + 56);
     }
 
     ctx.restore();
