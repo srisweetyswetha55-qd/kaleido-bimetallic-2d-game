@@ -165,7 +165,7 @@ export class PlayScene {
     this.beam.reset();
     this.payload.reset();
     if (this.obstacles) {
-      this.obstacles.configure(Boolean(spec.hasLabyrinth));
+      this.obstacles.configure(Boolean(spec.hasLabyrinth), Boolean(spec.hasMasterVault));
     }
 
     // Build split-lane & labyrinth barriers cleanly clear of shards, sockets, and tracks

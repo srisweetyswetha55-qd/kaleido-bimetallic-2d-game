@@ -54,16 +54,18 @@ export class SymmetrySystem {
 
     const shardCount = spec?.shardCount ?? Math.min(6, 1 + level);
     const stepAngle = spec?.shardStepAngle ?? Math.PI / 4;
-    const orbitRx = level === 1 ? 230 : shardCount >= 6 ? 268 : 256;
-    const orbitRy = level === 1 ? 142 : shardCount >= 6 ? 168 : 156;
+    const orbitRx = level === 1 ? 230 : shardCount >= 8 ? 276 : shardCount >= 6 ? 268 : 256;
+    const orbitRy = level === 1 ? 142 : shardCount >= 8 ? 165 : shardCount >= 6 ? 168 : 156;
 
     const offsetsPool = level === 1
       ? [-1, 2]
-      : spec?.hasLabyrinth
-        ? [-5, 4, -4, 5, -3, 3]
-        : shardCount >= 6
-          ? [-4, 3, -3, 4, -2, 2]
-          : [-3, 2, -2, 3, -1, 1];
+      : spec?.hasMasterVault
+        ? [-5, 5, -4, 4, -5, 3, -3, 5]
+        : spec?.hasLabyrinth
+          ? [-5, 4, -4, 5, -3, 3]
+          : shardCount >= 6
+            ? [-4, 3, -3, 4, -2, 2]
+            : [-3, 2, -2, 3, -1, 1];
     this.shards = [];
 
     for (let i = 0; i < shardCount; i += 1) {
@@ -82,6 +84,17 @@ export class SymmetrySystem {
           Math.PI,
           0,
         ][i];
+      } else if (shardCount === 8) {
+        baseTheta = [
+          Math.PI * 0.76,
+          Math.PI * 0.24,
+          -Math.PI * 0.76,
+          -Math.PI * 0.24,
+          Math.PI * 0.92,
+          Math.PI * 0.08,
+          -Math.PI * 0.92,
+          -Math.PI * 0.08,
+        ][i];
       } else {
         baseTheta = (i / shardCount) * Math.PI * 2 - Math.PI / 2;
       }
@@ -89,10 +102,20 @@ export class SymmetrySystem {
       const x = this.center.x + Math.cos(baseTheta) * orbitRx;
       const y = this.center.y + Math.sin(baseTheta) * orbitRy;
 
-      // In Labyrinth (Level 4+), alternate inward/outward fractured targets; in Level 3, mid-lane shards align outward
+      // Master Vault (Level 5) mixes inward, outward, and orthogonal angles;
+      // Labyrinth (Level 4) alternates inward/outward; Level 3 flips mid-lane outward
       const inwardAngle = Math.atan2(this.center.y - y, this.center.x - x);
-      const flipOutward = spec?.hasLabyrinth ? (i % 2 === 1) : (shardCount >= 6 && i >= 4);
-      const targetAngle = flipOutward ? inwardAngle + Math.PI : inwardAngle;
+      let targetAngle = inwardAngle;
+      if (spec?.hasMasterVault) {
+        if (i % 3 === 1) {
+          targetAngle = inwardAngle + Math.PI;
+        } else if (i % 3 === 2) {
+          targetAngle = inwardAngle + (i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2);
+        }
+      } else {
+        const flipOutward = spec?.hasLabyrinth ? (i % 2 === 1) : (shardCount >= 6 && i >= 4);
+        targetAngle = flipOutward ? inwardAngle + Math.PI : inwardAngle;
+      }
       const offsetSteps = level === 1
         ? offsetsPool[i % offsetsPool.length]
         : offsetsPool[(i + level) % offsetsPool.length];

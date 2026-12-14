@@ -1,5 +1,5 @@
 /**
- * Moving mechanical obstacles for Level 4 (Bimetallic Labyrinth):
+ * Moving mechanical obstacles for Level 4 (Bimetallic Labyrinth) and Level 5 (Kaleido Master Vault):
  * oscillating corridor pistons and patrolling clockwork cogs driven by sanctuary heat.
  */
 export class LabyrinthObstacles {
@@ -10,15 +10,18 @@ export class LabyrinthObstacles {
     this.config = config;
     this.time = 0;
     this.active = false;
+    this.masterMode = false;
     this.obstacles = [];
   }
 
   /**
-   * Enables or disables labyrinth obstacles for the active level.
+   * Enables or disables labyrinth/master obstacles for the active level.
    * @param {boolean} enabled
+   * @param {boolean} [masterMode=false]
    */
-  configure(enabled) {
+  configure(enabled, masterMode = false) {
     this.active = Boolean(enabled);
+    this.masterMode = Boolean(enabled && masterMode);
     this.time = 0;
 
     if (!this.active) {
@@ -26,6 +29,7 @@ export class LabyrinthObstacles {
       return;
     }
 
+    const paceScale = this.masterMode ? 1.15 : 1;
     const { center } = this.config.layout;
     this.obstacles = [
       // Left corridor vertical piston cog
@@ -91,12 +95,54 @@ export class LabyrinthObstacles {
         vx: 0,
         vy: 0,
         radius: 15,
-        speed: 1.75,
+        speed: 1.75 * paceScale,
         phase: 2.3,
         spin: 0,
         tone: 'roseGold',
       },
     ];
+
+    if (this.masterMode) {
+      for (const obs of this.obstacles) {
+        if (obs.id === 'left-piston' || obs.id === 'right-piston' || obs.id === 'upper-sweeper') {
+          obs.speed *= paceScale;
+        }
+      }
+      this.obstacles.push(
+        {
+          id: 'master-upper-sentinel',
+          x1: 760,
+          y1: 142,
+          x2: 900,
+          y2: 142,
+          x: 830,
+          y: 142,
+          vx: 0,
+          vy: 0,
+          radius: 15,
+          speed: 1.95,
+          phase: 1.1,
+          spin: 0,
+          tone: 'amber',
+        },
+        {
+          id: 'master-lower-sentinel',
+          x1: 380,
+          y1: 570,
+          x2: 520,
+          y2: 570,
+          x: 450,
+          y: 570,
+          vx: 0,
+          vy: 0,
+          radius: 15,
+          speed: 1.95,
+          phase: 3.6,
+          spin: 0,
+          tone: 'amethyst',
+        }
+      );
+    }
 
     // Unused center reference check avoided cleanly
     void center;

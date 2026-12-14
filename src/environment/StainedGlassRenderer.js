@@ -13,6 +13,8 @@ export class StainedGlassRenderer {
     this._fractureVeinsCache = null;
     this._fractureRingCache = null;
     this._labyrinthCache = null;
+    this._masterBackdropCache = null;
+    this._masterMandalaCache = null;
   }
 
   /**
@@ -130,6 +132,156 @@ export class StainedGlassRenderer {
       this._buildLabyrinthCache();
     }
     ctx.drawImage(this._labyrinthCache, 0, 0);
+  }
+
+  /**
+   * Kaleido Master Vault overlay for Level 5+:
+   * offscreen-cached 8-ray cathedral light architecture, corner heraldic medallions,
+   * and a rotating 16-petal Rose Gold & Royal Amethyst master kaleidoscopic crown.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} time
+   */
+  renderMasterVaultOverlay(ctx, time) {
+    if (!this._masterBackdropCache || !this._masterMandalaCache) {
+      this._buildMasterVaultCaches();
+    }
+
+    const { width } = this.config;
+    const cx = width / 2;
+    const cy = 268;
+
+    ctx.drawImage(this._masterBackdropCache, 0, 0);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(time * 0.038);
+    const half = this._masterMandalaCache.width / 2;
+    ctx.drawImage(this._masterMandalaCache, -half, -half);
+    ctx.restore();
+  }
+
+  _buildMasterVaultCaches() {
+    const { width, height, layout, palette } = this.config;
+    const { arena, center } = layout;
+
+    // 1. Static Master Vault 8-ray leaded backdrop & corner heraldic medallions
+    const back = document.createElement('canvas');
+    back.width = width;
+    back.height = height;
+    const bCtx = back.getContext('2d');
+    if (bCtx) {
+      bCtx.save();
+
+      // Regal Rose Gold & Royal Amethyst central vault aura
+      const aura = bCtx.createRadialGradient(center.x, 268, 28, center.x, 268, 430);
+      aura.addColorStop(0, 'rgba(251, 191, 36, 0.14)');
+      aura.addColorStop(0.42, 'rgba(222, 156, 154, 0.11)');
+      aura.addColorStop(0.75, 'rgba(126, 61, 179, 0.09)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      bCtx.fillStyle = aura;
+      bCtx.fillRect(arena.left, arena.top, arena.right - arena.left, arena.bottom - arena.top);
+
+      // 8-ray kaleidoscopic stained-glass beams radiating from sanctuary heart
+      const rayAngles = [0.76, 0.24, -0.76, -0.24, 0.92, 0.08, -0.92, -0.08];
+      for (let i = 0; i < rayAngles.length; i += 1) {
+        const theta = rayAngles[i] * Math.PI;
+        const spread = 0.045;
+        const innerR = 96;
+        const outerR = 460;
+        bCtx.beginPath();
+        bCtx.moveTo(center.x + Math.cos(theta - spread) * innerR, center.y - 4 + Math.sin(theta - spread) * innerR * 0.62);
+        bCtx.lineTo(center.x + Math.cos(theta - spread * 0.55) * outerR, center.y - 4 + Math.sin(theta - spread * 0.55) * outerR * 0.62);
+        bCtx.lineTo(center.x + Math.cos(theta + spread * 0.55) * outerR, center.y - 4 + Math.sin(theta + spread * 0.55) * outerR * 0.62);
+        bCtx.lineTo(center.x + Math.cos(theta + spread) * innerR, center.y - 4 + Math.sin(theta + spread) * innerR * 0.62);
+        bCtx.closePath();
+        bCtx.fillStyle = i % 2 === 0 ? 'rgba(245, 158, 11, 0.075)' : 'rgba(165, 98, 219, 0.085)';
+        bCtx.fill();
+        bCtx.strokeStyle = i % 2 === 0 ? 'rgba(251, 191, 36, 0.22)' : 'rgba(222, 156, 154, 0.2)';
+        bCtx.lineWidth = 1.1;
+        bCtx.stroke();
+      }
+
+      // Corner 8-fold stained-glass seals anchoring the Master Vault
+      const corners = [
+        [arena.left + 58, arena.top + 48],
+        [arena.right - 58, arena.top + 48],
+        [arena.left + 58, arena.bottom - 48],
+        [arena.right - 58, arena.bottom - 48],
+      ];
+      for (const [mx, my] of corners) {
+        bCtx.save();
+        bCtx.translate(mx, my);
+        bCtx.strokeStyle = 'rgba(222, 156, 154, 0.34)';
+        bCtx.lineWidth = 1.5;
+        bCtx.beginPath();
+        bCtx.arc(0, 0, 26, 0, Math.PI * 2);
+        bCtx.stroke();
+
+        for (let k = 0; k < 8; k += 1) {
+          const a = (k / 8) * Math.PI * 2;
+          bCtx.fillStyle = k % 2 === 0 ? 'rgba(245, 158, 11, 0.22)' : 'rgba(126, 61, 179, 0.28)';
+          bCtx.beginPath();
+          bCtx.moveTo(0, 0);
+          bCtx.lineTo(Math.cos(a - 0.16) * 24, Math.sin(a - 0.16) * 24);
+          bCtx.lineTo(Math.cos(a + 0.16) * 24, Math.sin(a + 0.16) * 24);
+          bCtx.closePath();
+          bCtx.fill();
+        }
+        bCtx.fillStyle = palette.amberGlow;
+        bCtx.beginPath();
+        bCtx.arc(0, 0, 5, 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.restore();
+      }
+
+      bCtx.restore();
+    }
+    this._masterBackdropCache = back;
+
+    // 2. Rotating 16-petal Rose Gold & Amethyst kaleidoscopic crown
+    const mandalaSize = 420;
+    const mandala = document.createElement('canvas');
+    mandala.width = mandalaSize;
+    mandala.height = mandalaSize;
+    const mCtx = mandala.getContext('2d');
+    if (mCtx) {
+      const mHalf = mandalaSize / 2;
+      mCtx.save();
+      mCtx.translate(mHalf, mHalf);
+
+      mCtx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+      mCtx.lineWidth = 1.6;
+      mCtx.beginPath();
+      mCtx.arc(0, 0, 184, 0, Math.PI * 2);
+      mCtx.stroke();
+
+      mCtx.strokeStyle = 'rgba(222, 156, 154, 0.24)';
+      mCtx.lineWidth = 1.2;
+      mCtx.beginPath();
+      mCtx.arc(0, 0, 142, 0, Math.PI * 2);
+      mCtx.stroke();
+
+      for (let i = 0; i < 16; i += 1) {
+        const a = (i / 16) * Math.PI * 2;
+        mCtx.save();
+        mCtx.rotate(a);
+        mCtx.beginPath();
+        mCtx.moveTo(0, -142);
+        mCtx.lineTo(14, -165);
+        mCtx.lineTo(0, -190);
+        mCtx.lineTo(-14, -165);
+        mCtx.closePath();
+        mCtx.fillStyle = i % 2 === 0 ? 'rgba(245, 158, 11, 0.16)' : 'rgba(165, 98, 219, 0.18)';
+        mCtx.fill();
+        mCtx.strokeStyle = i % 2 === 0 ? 'rgba(253, 230, 138, 0.36)' : 'rgba(222, 156, 154, 0.34)';
+        mCtx.lineWidth = 1.1;
+        mCtx.stroke();
+        mCtx.restore();
+      }
+
+      mCtx.restore();
+    }
+    this._masterMandalaCache = mandala;
   }
 
   _buildLabyrinthCache() {

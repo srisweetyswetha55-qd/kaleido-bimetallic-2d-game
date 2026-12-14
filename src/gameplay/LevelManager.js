@@ -9,7 +9,7 @@
 export class LevelManager {
   constructor() {
     this.currentLevel = 1;
-    this.maxCampaignLevel = 4;
+    this.maxCampaignLevel = 5;
     this.completed = false;
     this.completionTimer = 0;
   }
@@ -104,33 +104,66 @@ export class LevelManager {
       };
     }
 
+    if (level === 4) {
+      return {
+        level,
+        name: 'Bimetallic Labyrinth',
+        subtitle: 'Coupled Thermal & Mechanical Gauntlet',
+        completionMessage:
+          'Bimetallic Labyrinth conquered! Only the Kaleido Master Vault remains before the Sanctuary is restored.',
+        axisCount: 4,
+        shardCount: 6,
+        shardStepAngle: Math.PI / 6,
+        latchCount: 4,
+        splitLanes: true,
+        hasLabyrinth: true,
+        hasMasterVault: false,
+        advancedBending: true,
+        latchDuration: 14,
+        contactWindow: 4.5,
+        ambientDriftRate: 0.72,
+        beamTorqueScale: 1.65,
+        minStabilityRequired: 70,
+        latchPresets: [
+          { temp: 14, tierId: 'cryo' },
+          { temp: 82, tierId: 'surge' },
+          { temp: 14, tierId: 'cryo' },
+          { temp: 62, tierId: 'harmonic' },
+        ],
+        isTutorial: false,
+        isFinalLevel: false,
+        completionBonus: 2500,
+      };
+    }
+
     return {
       level,
-      name: level === 4 ? 'Bimetallic Labyrinth' : `Clockwork Labyrinth ${level}`,
-      subtitle: 'Coupled Thermal & Mechanical Gauntlet',
+      name: level === 5 ? 'Kaleido Master Vault' : `Master Vault ${level}`,
+      subtitle: 'Apex Bimetallic Mastery',
       completionMessage:
-        'Bimetallic Labyrinth conquered! You mastered moving clockwork hazards, coupled thermal bending, and crystal balance.',
+        'Kaleido Master Vault conquered! All five bimetallic sanctums hum in eternal Rose Gold & Amber symmetry.',
       axisCount: 4,
-      shardCount: 6,
+      shardCount: 8,
       shardStepAngle: Math.PI / 6,
       latchCount: 4,
       splitLanes: true,
       hasLabyrinth: true,
+      hasMasterVault: true,
       advancedBending: true,
-      latchDuration: Math.max(11, 18 - level), // 14s on Level 4
-      contactWindow: 4.5, // High-precision thermal window
-      ambientDriftRate: 0.72,
-      beamTorqueScale: 1.65,
-      minStabilityRequired: 70,
+      latchDuration: Math.max(9, 16 - level), // 11s on Level 5
+      contactWindow: 4, // Apex thermal lock window
+      ambientDriftRate: 0.78,
+      beamTorqueScale: 1.85,
+      minStabilityRequired: 80,
       latchPresets: [
         { temp: 14, tierId: 'cryo' },
         { temp: 82, tierId: 'surge' },
-        { temp: 14, tierId: 'cryo' },
         { temp: 62, tierId: 'harmonic' },
+        { temp: 82, tierId: 'surge' },
       ],
       isTutorial: false,
       isFinalLevel: level >= this.maxCampaignLevel,
-      completionBonus: 2500 + (level - 4) * 500,
+      completionBonus: 3500 + (level - 5) * 600,
     };
   }
 
@@ -216,7 +249,7 @@ export class LevelManager {
           active: shardsDone && latchesDone && !crystalDone,
         },
       ];
-    } else {
+    } else if (spec.level === 4) {
       steps = [
         {
           id: 'shards',
@@ -233,6 +266,27 @@ export class LevelManager {
         {
           id: 'balance',
           label: `Evade Clockwork Gears & hold ≥${spec.minStabilityRequired}% Balanced Crystal`,
+          done: crystalDone,
+          active: shardsDone && latchesDone && !crystalDone,
+        },
+      ];
+    } else {
+      steps = [
+        {
+          id: 'shards',
+          label: `Master 8-Prism Array (${state.alignedCount}/${state.totalShards}) — Orthogonal & opposing 30° alignments`,
+          done: shardsDone,
+          active: !shardsDone,
+        },
+        {
+          id: 'latch',
+          label: `Apex Timed Latches (${state.latchedCount}/${state.totalLatches}, ${spec.latchDuration}s / ±${spec.contactWindow}°) — CRYO, SURGE & HARMONIC`,
+          done: latchesDone,
+          active: shardsDone && !latchesDone,
+        },
+        {
+          id: 'balance',
+          label: `Master Sweepers & hold ≥${spec.minStabilityRequired}% Balanced Crystal stability`,
           done: crystalDone,
           active: shardsDone && latchesDone && !crystalDone,
         },
