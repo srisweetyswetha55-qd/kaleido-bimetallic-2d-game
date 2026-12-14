@@ -74,7 +74,14 @@ export class CollisionSystem {
   update(dt, entities) {
     this.time += dt;
 
-    const { player, shards = [], actuators = [], beam = null, payload = null } = entities;
+    const {
+      player,
+      shards = [],
+      actuators = [],
+      barriers = [],
+      beam = null,
+      payload = null,
+    } = entities;
     const summary = {
       boundaryHits: 0,
       solidHits: 0,
@@ -148,6 +155,17 @@ export class CollisionSystem {
         const fulcrumHit = this._resolveCircleStatic(player, playerR, beam.pivotX, beam.pivotY + 12, 13, 0.15);
         if (fulcrumHit) {
           summary.solidHits += 1;
+        }
+      }
+
+      // 3b. Solid Split-Lane Divider Barriers
+      for (let i = 0; i < barriers.length; i += 1) {
+        const b = barriers[i];
+        const closest = CollisionSystem.closestPointOnSegment(player.x, player.y, b.x1, b.y1, b.x2, b.y2);
+        const hit = this._resolveCircleStatic(player, playerR, closest.x, closest.y, b.halfWidth, 0.2);
+        if (hit) {
+          summary.solidHits += 1;
+          this._spawnContactEffect(hit.cx, hit.cy, 'amethyst');
         }
       }
 

@@ -53,19 +53,19 @@ export class SymmetrySystem {
     }
 
     const shardCount = spec?.shardCount ?? Math.min(6, 1 + level);
-    const orbitRx = level === 1 ? 230 : 250;
-    const orbitRy = level === 1 ? 142 : 154;
+    const orbitRx = level === 1 ? 230 : 256;
+    const orbitRy = level === 1 ? 142 : 156;
 
-    const offsetsPool = level === 1 ? [-1, 2] : [-3, -2, -1, 1, 2, 3];
+    const offsetsPool = level === 1 ? [-1, 2] : [-3, 2, -2, 3, -1, 1];
     this.shards = [];
 
     for (let i = 0; i < shardCount; i += 1) {
-      // Place shards symmetrically around the sanctuary center
+      // Place shards symmetrically around the sanctuary center (split-lane diagonal layout for 4 shards)
       let baseTheta;
       if (shardCount === 2) {
         baseTheta = [Math.PI, 0][i];
-      } else if (shardCount === 3) {
-        baseTheta = [Math.PI, 0, -Math.PI / 2][i];
+      } else if (shardCount === 4) {
+        baseTheta = [Math.PI * 0.78, Math.PI * 0.22, -Math.PI * 0.22, -Math.PI * 0.78][i];
       } else {
         baseTheta = (i / shardCount) * Math.PI * 2 - Math.PI / 2;
       }

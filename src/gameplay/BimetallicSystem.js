@@ -180,18 +180,33 @@ export class BimetallicSystem {
   }
 
   /**
-   * Rebuilds bimetallic actuators whenever the symmetry shard layout or latch count changes.
+   * Rebuilds bimetallic actuators whenever the symmetry shard layout, presets, or latch count changes.
    * @param {Array<import('../entities/GeometricShard.js').GeometricShard>} shards
    * @param {number} [maxActuators=4]
+   * @param {Array<{ temp: number, tierId: string }>|null} [customPresets=null]
+   * @param {number|null} [contactWindowOverride=null]
    */
-  syncWithShards(shards, maxActuators = 4) {
+  syncWithShards(shards, maxActuators = 4, customPresets = null, contactWindowOverride = null) {
     const activeCount = Math.min(shards.length, Math.max(1, maxActuators));
-    const signature = `${activeCount}:${shards.length}:${shards.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join('|')}`;
+    const presets = customPresets || [
+      { temp: 62, tierId: 'harmonic' },
+      { temp: 14, tierId: 'cryo' },
+      { temp: 82, tierId: 'surge' },
+    ];
+    const presetSig = presets.map((p) => `${p.temp}:${p.tierId}`).join(',');
+    const win = contactWindowOverride ?? this.config.bimetallic.contactWindow;
+
+    const signature = `${activeCount}:${win}:${presetSig}:${shards.length}:${shards
+      .map((s) => `${Math.round(s.x)},${Math.round(s.y)}`)
+      .join('|')}`;
     if (signature === this.lastShardSignature) return;
     this.lastShardSignature = signature;
 
     const { arena, center } = this.config.layout;
-    const physics = this.config.bimetallic;
+    const physics = {
+      ...this.config.bimetallic,
+      contactWindow: win,
+    };
     this.actuators = [];
 
     for (let i = 0; i < activeCount; i += 1) {
@@ -210,11 +225,6 @@ export class BimetallicSystem {
       }
 
       const baseAngle = Math.atan2(shard.y - anchorY, shard.x - anchorX);
-      const presets = [
-        { temp: 62, tierId: 'harmonic' },
-        { temp: 14, tierId: 'cryo' },
-        { temp: 82, tierId: 'surge' },
-      ];
       const preset = presets[i % presets.length];
 
       this.actuators.push(
@@ -240,13 +250,22 @@ export class BimetallicSystem {
    * @param {import('../entities/PlayerShard.js').PlayerShard} player
    * @param {Array<import('../entities/GeometricShard.js').GeometricShard>} shards
    * @param {number} externalHeat
+   * @param {{ maxActuators?: number, presets?: Array<object>, contactWindow?: number, splitLanes?: boolean }} [options]
    * @returns {{ heatOutput: number, scoreBonus: number }}
    */
-  update(dt, input, player, shards, externalHeat, maxActuators = 4) {
+  update(dt, input, player, shards, externalHeat, options = {}) {
+    const {
+      maxActuators = 4,
+      presets = null,
+      contactWindow = null,
+      splitLanes = false,
+    } = typeof options === 'number' ? { maxActuators: options } : options;
+
     this.time += dt;
-    this.syncWithShards(shards, maxActuators);
+    this.syncWithShards(shards, maxActuators, presets, contactWindow);
 
     const p = this.config.bimetallic;
+    const centerX = this.config.layout.center.x;
     let heatDelta = 0;
 
     // Direct manual thermal calibration: Z cools (contracts), X heats (expands)
@@ -262,7 +281,11 @@ export class BimetallicSystem {
 
     let scoreBonus = 0;
     for (const act of this.actuators) {
-      const res = act.update(dt, this.globalTemp, player);
+      // Split-lane ambient thermal current: Left cools gently, Right warms gently
+      const laneDrift = splitLanes
+        ? (act.anchorX < centerX ? -10 : 10)
+        : 0;
+      const res = act.update(dt, this.globalTemp + laneDrift, player);
 
       if (res.engagedNow) {
         scoreBonus += 75;

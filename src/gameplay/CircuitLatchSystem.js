@@ -31,6 +31,8 @@ class CircuitLatch {
     this.state = 'idle';
     this.chargeProgress = 0;
     this.failTimer = 0;
+    this.remainingTime = 0;
+    this.maxDuration = 0;
     this.activationBurst = 0;
     this.pulseOffset = 0;
     this.synergyAwarded = false;
@@ -105,6 +107,7 @@ export class CircuitLatchSystem {
    * @param {import('../entities/PlayerShard.js').PlayerShard} player
    * @param {Array<object>} actuators
    * @param {{ tierId: string, temperature: number }} heatResult
+   * @param {number} [latchDuration=0] - Countdown seconds before unlatching (0 = persistent)
    * @returns {{
    *   latchedCount: number,
    *   totalCount: number,
@@ -113,7 +116,7 @@ export class CircuitLatchSystem {
    *   stabilityDelta: number
    * }}
    */
-  update(dt, input, player, actuators, heatResult) {
+  update(dt, input, player, actuators, heatResult, latchDuration = 0) {
     this.time += dt;
     this.syncWithActuators(actuators);
 
@@ -193,6 +196,27 @@ export class CircuitLatchSystem {
       }
 
       if (latch.state === 'latched') {
+        // Timed latch countdown for advanced levels (Level 2+)
+        if (latchDuration > 0) {
+          latch.maxDuration = latchDuration;
+          // Refresh timer gently while tip remains held in required threshold
+          if (tipColliding && inRequiredBand) {
+            latch.remainingTime = latchDuration;
+          } else {
+            latch.remainingTime -= dt;
+          }
+
+          if (latch.remainingTime <= 0) {
+            latch.state = 'idle';
+            latch.chargeProgress = 0;
+            latch.remainingTime = 0;
+            continue;
+          }
+        } else {
+          latch.remainingTime = 0;
+          latch.maxDuration = 0;
+        }
+
         latchedCount += 1;
         // Connect latched circuit state directly with Symmetry Shard synergy
         if (shard) {
@@ -214,6 +238,8 @@ export class CircuitLatchSystem {
 
         if (latch.chargeProgress >= 1) {
           latch.state = 'latched';
+          latch.remainingTime = latchDuration > 0 ? latchDuration : 0;
+          latch.maxDuration = latchDuration > 0 ? latchDuration : 0;
           latch.activationBurst = 1;
           latchedCount += 1;
           scoreDelta += 200;
@@ -373,12 +399,19 @@ export class CircuitLatchSystem {
     ctx.fill();
     ctx.stroke();
 
-    // Charging progress ring
+    // Charging or timed-latch countdown progress ring
     if (isCharging && chargeProgress > 0) {
       ctx.strokeStyle = palette.amberBright;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, socketRadius + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * chargeProgress);
+      ctx.stroke();
+    } else if (isLatched && latch.maxDuration > 0 && latch.remainingTime > 0) {
+      const ratio = Math.max(0, Math.min(1, latch.remainingTime / latch.maxDuration));
+      ctx.strokeStyle = ratio < 0.3 ? palette.amberBright : palette.roseGoldLight;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, socketRadius + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       ctx.stroke();
     }
 
@@ -401,7 +434,8 @@ export class CircuitLatchSystem {
       ctx.fillText(latch.faultReason || 'FAULT', 0, -socketRadius - 5);
     } else if (isLatched) {
       ctx.fillStyle = palette.amberBright;
-      ctx.fillText('LATCHED', 0, -socketRadius - 5);
+      const timerSuffix = latch.maxDuration > 0 ? ` ${Math.ceil(latch.remainingTime)}s` : '';
+      ctx.fillText(`LATCHED${timerSuffix}`, 0, -socketRadius - 5);
     } else {
       ctx.fillStyle = requiredTierId === 'cryo' ? palette.amethystBright : palette.roseGoldLight;
       ctx.fillText(requiredTierLabel, 0, -socketRadius - 5);

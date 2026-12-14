@@ -8,7 +8,7 @@ const SAFE_MARGIN = 32;
 
 export const GAME_CONFIG = Object.freeze({
   title: 'Kaleido Bimetallic',
-  version: '0.15.0',
+  version: '0.16.0',
   width: LOGICAL_WIDTH,
   height: LOGICAL_HEIGHT,
   aspectRatio: LOGICAL_WIDTH / LOGICAL_HEIGHT,

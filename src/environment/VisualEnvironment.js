@@ -51,15 +51,19 @@ export class VisualEnvironment {
 
   /**
    * @param {CanvasRenderingContext2D} ctx
-   * @param {{ ambientFx?: boolean }} [options]
+   * @param {{ ambientFx?: boolean, complexityLevel?: number }} [options]
    */
   render(ctx, options = {}) {
     const { width, height } = this.config;
-    const { ambientFx = true } = options;
+    const { ambientFx = true, complexityLevel = 1 } = options;
 
     ctx.drawImage(this.backLayer, 0, 0, width, height);
     this.clockwork.render(ctx);
     ctx.drawImage(this.architectureLayer, 0, 0, width, height);
+
+    if (complexityLevel >= 2) {
+      this.stainedGlass.renderDualVaultOverlay(ctx, this.time);
+    }
 
     if (ambientFx) {
       this.stainedGlass.renderLuminance(ctx, this.time);

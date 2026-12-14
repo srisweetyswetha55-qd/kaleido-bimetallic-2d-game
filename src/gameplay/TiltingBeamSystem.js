@@ -83,6 +83,7 @@ export class TiltingBeamSystem {
       payload = null,
       player = null,
       heatTierId = 'temperate',
+      torqueScale = 1,
     } = state;
 
     // 1. Left & right bimetallic thermal weight loads
@@ -127,7 +128,7 @@ export class TiltingBeamSystem {
       thermalTurbulence = Math.sin(this.time * 9.2) * 125;
     }
 
-    const bimetallicTorque = (rightLoad - leftLoad) * bCfg.bimetallicTorqueGain;
+    const bimetallicTorque = (rightLoad - leftLoad) * bCfg.bimetallicTorqueGain * torqueScale;
     const springTorque = -bCfg.restoringSpring * this.angle;
 
     this.leftWeight = leftLoad + playerLeft + Math.max(0, -crystalBias);

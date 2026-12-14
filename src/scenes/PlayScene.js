@@ -11,8 +11,7 @@ import { CollisionSystem } from '../physics/CollisionSystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Starts at Level 1: Tutorial Vault and coordinates all gameplay systems,
- * guided tutorial steps, and level completion transitions.
+ * Manages Level 1 (Tutorial Vault), Level 2 (Dual Target Vault), and progressive stages.
  */
 export class PlayScene {
   constructor() {
@@ -27,6 +26,7 @@ export class PlayScene {
     this.beam = null;
     this.payload = null;
     this.collisions = null;
+    this.barriers = [];
     this.hudState = this._createInitialHudState();
   }
 
@@ -79,17 +79,37 @@ export class PlayScene {
     const spec = this.levels.startLevel(levelNumber);
 
     this.symmetry.loadLevel(levelNumber, spec);
-    this.bimetallic.syncWithShards(this.symmetry.shards, spec.latchCount);
+    this.bimetallic.syncWithShards(
+      this.symmetry.shards,
+      spec.latchCount,
+      spec.latchPresets,
+      spec.contactWindow
+    );
     this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
     this.beam.reset();
     this.payload.reset();
 
+    // Build split-lane stained-glass barriers for Level 2+ (leaving central fulcrum crossing open)
+    if (spec.splitLanes) {
+      const { arena, center } = context.config.layout;
+      this.barriers = [
+        { x1: center.x, y1: arena.top + 8, x2: center.x, y2: 248, halfWidth: 10 },
+        { x1: center.x, y1: 482, x2: center.x, y2: arena.bottom - 8, halfWidth: 10 },
+      ];
+      // Place player clearly inside the Left Lane on split-lane start
+      this.player.x = center.x - 108;
+      this.player.y = center.y + 72;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.moveTarget = null;
+    } else {
+      this.barriers = [];
+    }
+
     this.hudState.level = levelNumber;
     this.hudState.heat = context.config.bimetallic.referenceTemp;
     this.hudState.stability = 100;
-    this.hudState.objective = spec.isTutorial
-      ? `Tutorial Vault • Prisms 0/${spec.shardCount} • Latch 0/${spec.latchCount}`
-      : `Prisms 0/${spec.shardCount} • Latches 0/${spec.latchCount}`;
+    this.hudState.objective = `${spec.name} • Prisms 0/${spec.shardCount} • Latches 0/${spec.latchCount}`;
     this.hudState.tutorialSteps = this.levels.evaluate(0, {
       alignedCount: 0,
       totalShards: spec.shardCount,
@@ -156,11 +176,11 @@ export class PlayScene {
       this.hudState.score += symResult.scoreDelta;
       this.hudState.level = spec.level;
 
-      // Gentle ambient thermal drift toward reference temperature when not manually calibrating
+      // Ambient thermal drift toward reference temperature (faster in Level 2+)
       const manualAdjusting = context.input.isKeyDown('KeyZ') || context.input.isKeyDown('KeyX');
       if (!manualAdjusting) {
         const refTemp = context.config.bimetallic.referenceTemp;
-        this.hudState.heat += (refTemp - this.hudState.heat) * Math.min(1, dt * 0.32);
+        this.hudState.heat += (refTemp - this.hudState.heat) * Math.min(1, dt * spec.ambientDriftRate);
       }
 
       if (this.bimetallic) {
@@ -170,7 +190,12 @@ export class PlayScene {
           this.player,
           this.symmetry.shards,
           this.hudState.heat,
-          spec.latchCount
+          {
+            maxActuators: spec.latchCount,
+            presets: spec.latchPresets,
+            contactWindow: spec.contactWindow,
+            splitLanes: spec.splitLanes,
+          }
         );
         this.hudState.heat = bimResult.heatOutput;
         this.hudState.score += bimResult.scoreBonus;
@@ -192,7 +217,8 @@ export class PlayScene {
           context.input,
           this.player,
           this.bimetallic.actuators,
-          heatResult
+          heatResult,
+          spec.latchDuration
         );
         this.hudState.score += circuitRes.scoreDelta;
       }
@@ -203,6 +229,7 @@ export class PlayScene {
           payload: this.payload,
           player: this.player,
           heatTierId: heatResult ? heatResult.tierId : 'temperate',
+          torqueScale: spec.beamTorqueScale,
         });
       }
 
@@ -229,6 +256,7 @@ export class PlayScene {
           player: this.player,
           shards: this.symmetry.shards,
           actuators: this.bimetallic ? this.bimetallic.actuators : [],
+          barriers: this.barriers,
           beam: this.beam,
           payload: this.payload,
         });
@@ -246,7 +274,7 @@ export class PlayScene {
       });
 
       this.hudState.objective = circuitRes && circuitRes.failedCount > 0
-        ? 'Circuit Fault! Cool below Overheat'
+        ? 'Circuit Fault! Stabilize Heat'
         : evalResult.objectiveText;
       this.hudState.tutorialSteps = evalResult.steps;
 
@@ -272,9 +300,10 @@ export class PlayScene {
     const { width, height, palette, layout } = context.config;
     const { pointer } = context.input;
     const settings = context.settings;
+    const complexityLevel = this.levels ? this.levels.currentLevel : 1;
     const envOptions = settings
-      ? { ambientFx: settings.get('ambientFx') }
-      : undefined;
+      ? { ambientFx: settings.get('ambientFx'), complexityLevel }
+      : { complexityLevel };
 
     if (this.environment) {
       this.environment.render(ctx, envOptions);
@@ -284,6 +313,7 @@ export class PlayScene {
     }
 
     this._drawArenaBounds(ctx, layout.arena);
+    this._drawSplitLaneBarriers(ctx, palette, layout.arena);
 
     if (this.heatSystem) {
       this.heatSystem.render(ctx);
@@ -349,6 +379,55 @@ export class PlayScene {
       arena.right - arena.left,
       arena.bottom - arena.top
     );
+    ctx.restore();
+  }
+
+  _drawSplitLaneBarriers(ctx, palette, arena) {
+    if (this.barriers.length === 0) return;
+
+    ctx.save();
+    for (const b of this.barriers) {
+      const x = b.x1 - b.halfWidth;
+      const y = b.y1;
+      const w = b.halfWidth * 2;
+      const h = b.y2 - b.y1;
+
+      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      grad.addColorStop(0, '#12071a');
+      grad.addColorStop(0.5, '#4d226e');
+      grad.addColorStop(1, '#12071a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.strokeStyle = palette.roseGold;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+
+      // Leaded diamond panes inside the stained-glass barrier
+      ctx.strokeStyle = 'rgba(222, 156, 154, 0.35)';
+      ctx.lineWidth = 1;
+      for (let py = y + 14; py < y + h - 10; py += 22) {
+        ctx.beginPath();
+        ctx.moveTo(b.x1, py - 6);
+        ctx.lineTo(b.x1 + 5, py);
+        ctx.lineTo(b.x1, py + 6);
+        ctx.lineTo(b.x1 - 5, py);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+
+    // Subtle split-lane headers
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = palette.amethystBright;
+    ctx.globalAlpha = 0.72;
+    ctx.fillText('LEFT LANE • CRYO', (arena.left + 640) / 2, arena.top + 10);
+
+    ctx.fillStyle = palette.amberBright;
+    ctx.fillText('RIGHT LANE • SURGE', (640 + arena.right) / 2, arena.top + 10);
+
     ctx.restore();
   }
 
