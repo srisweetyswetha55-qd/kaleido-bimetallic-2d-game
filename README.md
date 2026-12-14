@@ -18,7 +18,5 @@ A 2D dark-fantasy strategy and physics puzzle game built with HTML5 Canvas, CSS,
 
 ## Running & Browser Deployment
 
-Because the game uses native ES modules (`<script type="module" src="game.js">`), serve the root directory over HTTP/HTTPS (opening via `file://` is blocked by browser CORS policy):
-
-- **Local Development**: Open the folder in VS Code and launch **Live Server**, or run any static server (e.g., `npx serve .` or `python -m http.server`).
-- **Static Deployment**: Upload the entire project root (`index.html`, `style.css`, `game.js`, `src/`, and `assets/`) directly to any static host such as GitHub Pages, Netlify, Vercel, or Cloudflare Pages—no build step is required.
+- **Direct Browser Launch (`file://`)**: Open `index.html` directly in Chrome, Edge, or Firefox—when opened from the local filesystem, it automatically loads `game.bundle.js` so ES-module CORS restrictions never block startup.
+- **Local HTTP / Static Hosting**: When served over HTTP/HTTPS (e.g., VS Code **Live Server**, GitHub Pages, Netlify, Vercel, or Cloudflare Pages), `index.html` loads the native ES module entry point (`game.js` and `src/`). No build step is required.

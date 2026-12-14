@@ -189,6 +189,15 @@ export class BimetallicSystem {
     this.lastShardSignature = '';
   }
 
+  /** Clears actuator links and cached shard signature (used on level retry/setup). */
+  reset() {
+    this.time = 0;
+    this.globalTemp = this.config.bimetallic.referenceTemp;
+    this.actuators = [];
+    this.sparks = [];
+    this.lastShardSignature = '';
+  }
+
   /**
    * Rebuilds bimetallic actuators whenever the symmetry shard layout, presets, or latch count changes.
    * @param {Array<import('../entities/GeometricShard.js').GeometricShard>} shards

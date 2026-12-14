@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,15 +9,11 @@
   <link rel="icon" type="image/svg+xml" href="./assets/images/sprites/sanctuary-core.svg" />
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <main class="game-shell">
     <div class="game-viewport" id="game-viewport">
-      <canvas
-        id="game-canvas"
-        width="1280"
-        height="720"
-        aria-label="Kaleido Bimetallic 2D Game Canvas"
-      >
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Kaleido Bimetallic 2D Game Canvas">
         Your browser does not support the HTML5 Canvas element.
       </canvas>
 
@@ -68,14 +65,8 @@
         </div>
 
         <!-- Instructions Modal -->
-        <div
-          id="panel-instructions"
-          class="menu-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="instructions-title"
-          hidden
-        >
+        <div id="panel-instructions" class="menu-modal" role="dialog" aria-modal="true"
+          aria-labelledby="instructions-title" hidden>
           <div class="modal-header">
             <h2 id="instructions-title" class="modal-title">Sanctuary Codex</h2>
             <button type="button" class="icon-close-btn" data-close-panel aria-label="Close Instructions">
@@ -86,15 +77,19 @@
             <div class="codex-grid">
               <article class="codex-item">
                 <h3>1. Symmetry Prisms</h3>
-                <p><strong>Click</strong> any vault prism, scroll the <strong>Wheel</strong>, or press <strong>Q / E</strong> nearby to rotate it inward toward the Sanctuary Core.</p>
+                <p><strong>Click</strong> any vault prism, scroll the <strong>Wheel</strong>, or press <strong>Q /
+                    E</strong> nearby to rotate it inward toward the Sanctuary Core.</p>
               </article>
               <article class="codex-item">
                 <h3>2. Bimetallic Latches</h3>
-                <p>Hold <strong>X</strong> to heat or <strong>Z</strong> to cool the bimetallic strips until each tip reaches its target zone (<strong>CRYO</strong>, <strong>HARMONIC</strong>, or <strong>SURGE</strong>).</p>
+                <p>Hold <strong>X</strong> to heat or <strong>Z</strong> to cool the bimetallic strips until each tip
+                  reaches its target zone (<strong>CRYO</strong>, <strong>HARMONIC</strong>, or <strong>SURGE</strong>).
+                </p>
               </article>
               <article class="codex-item">
                 <h3>3. Crystal Balance</h3>
-                <p>Move with <strong>WASD / Arrows</strong> or <strong>Click</strong> the arena to counter-balance the tilting beam and protect the <strong>Heart Crystal</strong> from fracture.</p>
+                <p>Move with <strong>WASD / Arrows</strong> or <strong>Click</strong> the arena to counter-balance the
+                  tilting beam and protect the <strong>Heart Crystal</strong> from fracture.</p>
               </article>
             </div>
           </div>
@@ -107,14 +102,8 @@
         </div>
 
         <!-- Settings Modal -->
-        <div
-          id="panel-settings"
-          class="menu-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="settings-title"
-          hidden
-        >
+        <div id="panel-settings" class="menu-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title"
+          hidden>
           <div class="modal-header">
             <h2 id="settings-title" class="modal-title">Sanctuary Settings</h2>
             <button type="button" class="icon-close-btn" data-close-panel aria-label="Close Settings">
@@ -229,14 +218,8 @@
         </aside>
 
         <!-- Pause Modal -->
-        <div
-          id="hud-pause-modal"
-          class="hud-state-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pause-modal-title"
-          hidden
-        >
+        <div id="hud-pause-modal" class="hud-state-backdrop" role="dialog" aria-modal="true"
+          aria-labelledby="pause-modal-title" hidden>
           <div class="hud-panel state-card" data-outcome="paused">
             <p class="menu-eyebrow">
               <span class="ornament-diamond" aria-hidden="true"></span>
@@ -261,14 +244,8 @@
         </div>
 
         <!-- Level Complete / Victory / Game Over Modal -->
-        <div
-          id="hud-outcome-modal"
-          class="hud-state-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="outcome-modal-title"
-          hidden
-        >
+        <div id="hud-outcome-modal" class="hud-state-backdrop" role="dialog" aria-modal="true"
+          aria-labelledby="outcome-modal-title" hidden>
           <div class="hud-panel state-card" id="hud-outcome-card" data-outcome="levelComplete">
             <p class="menu-eyebrow">
               <span class="ornament-diamond" aria-hidden="true"></span>
@@ -308,21 +285,16 @@
                 <strong id="hud-heat-value" class="hud-meter-readout hud-tabular">32%</strong>
               </div>
             </div>
-            <div
-              id="hud-heat-track"
-              class="hud-bar-track"
-              role="progressbar"
-              aria-label="Heat Meter"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="32"
-            >
+            <div id="hud-heat-track" class="hud-bar-track" role="progressbar" aria-label="Heat Meter" aria-valuemin="0"
+              aria-valuemax="100" aria-valuenow="32">
               <div id="hud-heat-fill" class="hud-bar-fill hud-bar-fill--amber" style="width: 32%"></div>
               <div class="hud-threshold-markers" aria-hidden="true">
                 <span class="hud-threshold-pin" style="left: 20%" title="Cryo / Temperate (20%)"></span>
-                <span class="hud-threshold-pin hud-threshold-pin--harmonic" style="left: 50%" title="Harmonic (50%)"></span>
+                <span class="hud-threshold-pin hud-threshold-pin--harmonic" style="left: 50%"
+                  title="Harmonic (50%)"></span>
                 <span class="hud-threshold-pin" style="left: 75%" title="Surge (75%)"></span>
-                <span class="hud-threshold-pin hud-threshold-pin--critical" style="left: 90%" title="Overheat (90%)"></span>
+                <span class="hud-threshold-pin hud-threshold-pin--critical" style="left: 90%"
+                  title="Overheat (90%)"></span>
               </div>
               <div class="hud-bar-ticks" aria-hidden="true"></div>
             </div>
@@ -333,15 +305,8 @@
               <span class="hud-label">Crystal Stability</span>
               <strong id="hud-stability-value" class="hud-meter-readout hud-tabular">100%</strong>
             </div>
-            <div
-              id="hud-stability-track"
-              class="hud-bar-track"
-              role="progressbar"
-              aria-label="Crystal Stability"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="100"
-            >
+            <div id="hud-stability-track" class="hud-bar-track" role="progressbar" aria-label="Crystal Stability"
+              aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
               <div id="hud-stability-fill" class="hud-bar-fill hud-bar-fill--amethyst" style="width: 100%"></div>
               <div class="hud-bar-ticks" aria-hidden="true"></div>
             </div>
@@ -355,6 +320,18 @@
     </noscript>
   </main>
 
-  <script type="module" src="game.js"></script>
+  <script>
+    (function loadGameEntry() {
+      const script = document.createElement('script');
+      if (window.location.protocol === 'file:') {
+        script.src = 'game.bundle.js';
+      } else {
+        script.type = 'module';
+        script.src = 'game.js';
+      }
+      document.body.appendChild(script);
+    })();
+  </script>
 </body>
+
 </html>

@@ -28,6 +28,20 @@ export class EffectsSystem {
     this.transitionDuration = 0.55;
   }
 
+  /** Clears transient particles, arcs, flashes, and camera shake between runs. */
+  reset() {
+    this.particles = [];
+    this.arcs = [];
+    this.arcsElectric = [];
+    this.rings = [];
+    this.callouts = [];
+    this.shakeTime = 0;
+    this.shakeDuration = 0;
+    this.shakeAmp = 0;
+    this.successFlash = 0;
+    this.failFlash = 0;
+  }
+
   /** Triggers a smooth Dark Plum / Rose Gold fade-in transition on scene or level entry. */
   triggerTransition(duration = 0.55) {
     this.transitionDuration = Math.max(0.15, duration);

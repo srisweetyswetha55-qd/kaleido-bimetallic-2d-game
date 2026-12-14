@@ -183,6 +183,13 @@ export class AssetManager {
   getDrawable(key) {
     const record = this.assets.get(key);
     if (record && record.drawable) {
+      if (
+        typeof HTMLImageElement !== 'undefined' &&
+        record.drawable instanceof HTMLImageElement &&
+        (!record.drawable.complete || record.drawable.naturalWidth === 0)
+      ) {
+        return this._getOrCreateFallback(key, record.entry);
+      }
       return record.drawable;
     }
     return this._getOrCreateFallback(key, record ? record.entry : {});

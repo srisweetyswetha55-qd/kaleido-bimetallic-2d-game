@@ -33,6 +33,21 @@ export class HeatThresholdSystem {
     return this.tiers[this.activeTierIndex];
   }
 
+  /** Resets heat state, threshold dwell, cooldowns, and banners on level start/retry. */
+  reset(initialTemp = this.config.bimetallic.referenceTemp) {
+    this.time = 0;
+    this.temperature = this._clampTemp(initialTemp);
+    this.prevTemperature = this.temperature;
+    this.rateOfChange = 0;
+    this.trend = 'steady';
+    this.activeTierIndex = this._findRawTierIndex(this.temperature);
+    this.candidateTierIndex = this.activeTierIndex;
+    this.candidateDwell = 0;
+    this.lastActivatedAt = {};
+    this.activationWaves = [];
+    this.banner = null;
+  }
+
   /**
    * Evaluates updated temperature, prevents invalid/chatter activations via hysteresis
    * and dwell confirmation, and returns gameplay/HUD telemetry.

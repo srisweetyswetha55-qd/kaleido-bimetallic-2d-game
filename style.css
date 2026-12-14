@@ -68,10 +68,8 @@ body {
   position: relative;
   z-index: 1;
   container-type: inline-size;
-  width: min(
-    calc(100vw - 2 * var(--shell-pad)),
-    calc((100dvh - 2 * var(--shell-pad)) * 16 / 9)
-  );
+  width: min(calc(100vw - 2 * var(--shell-pad)),
+      calc((100dvh - 2 * var(--shell-pad)) * 16 / 9));
   aspect-ratio: 16 / 9;
   background-color: var(--bg-plum-panel);
   border: 1px solid var(--border-plum);
@@ -131,12 +129,10 @@ body {
   height: clamp(240px, 46cqw, 620px);
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(
-    circle,
-    rgba(126, 61, 179, 0.22) 0%,
-    rgba(245, 158, 11, 0.1) 42%,
-    transparent 70%
-  );
+  background: radial-gradient(circle,
+      rgba(126, 61, 179, 0.22) 0%,
+      rgba(245, 158, 11, 0.1) 42%,
+      transparent 70%);
   filter: blur(18px);
   animation: auraPulse 6s ease-in-out infinite;
 }
@@ -147,11 +143,9 @@ body {
   width: min(92%, clamp(290px, 44cqw, 560px));
   padding: clamp(14px, 2.8cqw, 34px) clamp(16px, 3.2cqw, 40px);
   border-radius: 14px;
-  background: linear-gradient(
-    165deg,
-    rgba(30, 12, 42, 0.84) 0%,
-    rgba(15, 6, 22, 0.9) 100%
-  );
+  background: linear-gradient(165deg,
+      rgba(30, 12, 42, 0.84) 0%,
+      rgba(15, 6, 22, 0.9) 100%);
   border: 1px solid rgba(222, 156, 154, 0.28);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -218,14 +212,12 @@ body {
 }
 
 .title-bimetallic {
-  background: linear-gradient(
-    110deg,
-    var(--rose-gold-light) 0%,
-    var(--amber-bright) 28%,
-    var(--rose-gold) 52%,
-    var(--amber) 76%,
-    var(--rose-gold-light) 100%
-  );
+  background: linear-gradient(110deg,
+      var(--rose-gold-light) 0%,
+      var(--amber-bright) 28%,
+      var(--rose-gold) 52%,
+      var(--amber) 76%,
+      var(--rose-gold-light) 100%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -260,11 +252,9 @@ body {
   padding: clamp(8px, 1.05cqw, 15px) clamp(12px, 1.5cqw, 20px);
   border-radius: 8px;
   border: 1px solid rgba(222, 156, 154, 0.28);
-  background: linear-gradient(
-    90deg,
-    rgba(43, 18, 59, 0.72) 0%,
-    rgba(28, 11, 40, 0.88) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(43, 18, 59, 0.72) 0%,
+      rgba(28, 11, 40, 0.88) 100%);
   color: var(--text-primary);
   font-family: inherit;
   font-size: clamp(12px, 1.35cqw, 18px);
@@ -291,13 +281,11 @@ body {
   left: -120%;
   width: 65%;
   height: 100%;
-  background: linear-gradient(
-    115deg,
-    transparent 0%,
-    rgba(243, 208, 202, 0.16) 45%,
-    rgba(251, 191, 36, 0.22) 55%,
-    transparent 100%
-  );
+  background: linear-gradient(115deg,
+      transparent 0%,
+      rgba(243, 208, 202, 0.16) 45%,
+      rgba(251, 191, 36, 0.22) 55%,
+      transparent 100%);
   transform: skewX(-18deg);
   transition: left 0.55s ease;
   pointer-events: none;
@@ -305,12 +293,10 @@ body {
 
 .menu-btn--primary {
   border-color: rgba(245, 158, 11, 0.58);
-  background: linear-gradient(
-    95deg,
-    rgba(126, 61, 179, 0.55) 0%,
-    rgba(92, 42, 11, 0.68) 55%,
-    rgba(133, 75, 84, 0.62) 100%
-  );
+  background: linear-gradient(95deg,
+      rgba(126, 61, 179, 0.55) 0%,
+      rgba(92, 42, 11, 0.68) 55%,
+      rgba(133, 75, 84, 0.62) 100%);
   box-shadow:
     0 8px 24px rgba(4, 1, 8, 0.7),
     0 0 18px rgba(245, 158, 11, 0.16),
@@ -418,12 +404,10 @@ body {
   border-radius: 50%;
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0);
-  background: radial-gradient(
-    circle,
-    rgba(251, 191, 36, 0.72) 0%,
-    rgba(222, 156, 154, 0.45) 45%,
-    transparent 75%
-  );
+  background: radial-gradient(circle,
+      rgba(251, 191, 36, 0.72) 0%,
+      rgba(222, 156, 154, 0.45) 45%,
+      transparent 75%);
   animation: clickRipple 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -622,12 +606,12 @@ body {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
-.toggle-input:checked + .toggle-track {
+.toggle-input:checked+.toggle-track {
   background: linear-gradient(90deg, var(--royal-amethyst), rgba(180, 83, 9, 0.85));
   border-color: var(--amber-bright);
 }
 
-.toggle-input:checked + .toggle-track::after {
+.toggle-input:checked+.toggle-track::after {
   transform: translateX(100%);
   background: var(--amber-bright);
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
@@ -690,11 +674,9 @@ body {
 }
 
 .hud-panel {
-  background: linear-gradient(
-    160deg,
-    rgba(29, 12, 41, 0.88) 0%,
-    rgba(14, 6, 22, 0.92) 100%
-  );
+  background: linear-gradient(160deg,
+      rgba(29, 12, 41, 0.88) 0%,
+      rgba(14, 6, 22, 0.92) 100%);
   border: 1px solid rgba(165, 98, 219, 0.34);
   border-radius: 8px;
   padding: clamp(5px, 0.65cqw, 9px) clamp(9px, 1.1cqw, 15px);
@@ -776,12 +758,10 @@ body {
 .hud-divider {
   width: 1px;
   height: clamp(20px, 2.2cqw, 30px);
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgba(222, 156, 154, 0.48),
-    transparent
-  );
+  background: linear-gradient(to bottom,
+      transparent,
+      rgba(222, 156, 154, 0.48),
+      transparent);
 }
 
 /* Bottom Flanking Gauges (Heat Meter & Crystal Stability) */
@@ -858,23 +838,19 @@ body {
 }
 
 .hud-bar-fill--amber {
-  background: linear-gradient(
-    90deg,
-    #92400e 0%,
-    var(--amber) 58%,
-    var(--amber-bright) 100%
-  );
+  background: linear-gradient(90deg,
+      #92400e 0%,
+      var(--amber) 58%,
+      var(--amber-bright) 100%);
   box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
 }
 
 .hud-bar-fill--amethyst {
-  background: linear-gradient(
-    90deg,
-    #4d226e 0%,
-    var(--royal-amethyst) 52%,
-    var(--amethyst-bright) 82%,
-    var(--rose-gold) 100%
-  );
+  background: linear-gradient(90deg,
+      #4d226e 0%,
+      var(--royal-amethyst) 52%,
+      var(--amethyst-bright) 82%,
+      var(--rose-gold) 100%);
   box-shadow: 0 0 12px rgba(165, 98, 219, 0.52);
 }
 
@@ -954,13 +930,11 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0,
-    transparent calc(20% - 1px),
-    rgba(8, 3, 13, 0.45) calc(20% - 1px),
-    rgba(8, 3, 13, 0.45) 20%
-  );
+  background-image: repeating-linear-gradient(to right,
+      transparent 0,
+      transparent calc(20% - 1px),
+      rgba(8, 3, 13, 0.45) calc(20% - 1px),
+      rgba(8, 3, 13, 0.45) 20%);
 }
 
 .hud-meter-card.is-warning {
@@ -1159,6 +1133,7 @@ body {
     opacity: 0;
     transform: translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1166,12 +1141,14 @@ body {
 }
 
 @keyframes heatPulseWarn {
+
   0%,
   100% {
     box-shadow:
       0 8px 22px rgba(5, 2, 8, 0.72),
       0 0 16px rgba(245, 158, 11, 0.28);
   }
+
   50% {
     box-shadow:
       0 8px 24px rgba(5, 2, 8, 0.8),
@@ -1193,17 +1170,20 @@ body {
   0% {
     background-position: 0% center;
   }
+
   100% {
     background-position: 220% center;
   }
 }
 
 @keyframes auraPulse {
+
   0%,
   100% {
     transform: scale(0.96);
     opacity: 0.78;
   }
+
   50% {
     transform: scale(1.06);
     opacity: 1;
@@ -1215,6 +1195,7 @@ body {
     transform: translate(-50%, -50%) scale(0);
     opacity: 0.95;
   }
+
   100% {
     transform: translate(-50%, -50%) scale(22);
     opacity: 0;
@@ -1226,6 +1207,7 @@ body {
     opacity: 0;
     transform: translateY(8px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -1238,7 +1220,8 @@ body {
   }
 }
 
-@media (max-width: 768px), (max-height: 520px) {
+@media (max-width: 768px),
+(max-height: 520px) {
   :root {
     --shell-pad: 6px;
   }

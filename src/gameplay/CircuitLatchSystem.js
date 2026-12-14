@@ -56,6 +56,14 @@ export class CircuitLatchSystem {
     this.lastActuatorSignature = '';
   }
 
+  /** Clears all latch timers, fault flags, and cached actuator signatures. */
+  reset() {
+    this.time = 0;
+    this.latches = [];
+    this.sparks = [];
+    this.lastActuatorSignature = '';
+  }
+
   /**
    * Builds socket connection points and chamfered circuit paths for active actuators.
    * @param {Array<object>} actuators

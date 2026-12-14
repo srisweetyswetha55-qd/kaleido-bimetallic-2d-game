@@ -79,6 +79,9 @@ export class PlayScene {
       context.input.reset();
       context.input.canvas.style.cursor = 'crosshair';
     }
+    if (this.effects) {
+      this.effects.reset();
+    }
     if (context.hud) {
       context.hud.hideAllStateModals();
     }
@@ -113,7 +116,10 @@ export class PlayScene {
   retryLevel(context) {
     const level = this.levels ? this.levels.currentLevel : 1;
     if (context.audio) context.audio.playUiClick();
-    if (this.effects) this.effects.triggerTransition(0.45);
+    if (this.effects) {
+      this.effects.reset();
+      this.effects.triggerTransition(0.45);
+    }
     if (context.gameState) context.gameState.transitionTo('playing');
     if (context.hud) context.hud.hideAllStateModals();
     if (context.input) context.input.reset();
@@ -124,7 +130,10 @@ export class PlayScene {
 
   restartGame(context) {
     if (context.audio) context.audio.playUiClick();
-    if (this.effects) this.effects.triggerTransition(0.5);
+    if (this.effects) {
+      this.effects.reset();
+      this.effects.triggerTransition(0.5);
+    }
     if (context.gameState) context.gameState.transitionTo('playing');
     if (context.hud) context.hud.hideAllStateModals();
     if (context.input) context.input.reset();
@@ -152,6 +161,13 @@ export class PlayScene {
 
   _setupLevel(levelNumber, context) {
     const spec = this.levels.startLevel(levelNumber);
+
+    this.ambientCrystalTimer = 0;
+    this.bimetallic.reset();
+    this.circuitSystem.reset();
+    if (this.heatSystem) {
+      this.heatSystem.reset(context.config.bimetallic.referenceTemp);
+    }
 
     this.symmetry.loadLevel(levelNumber, spec);
     this.bimetallic.syncWithShards(
