@@ -74,6 +74,7 @@ export class PlayScene {
   exit(context) {
     if (context.input) {
       context.input.reset();
+      context.input.canvas.style.cursor = 'crosshair';
     }
     if (context.hud) {
       context.hud.hideAllStateModals();
@@ -242,6 +243,9 @@ export class PlayScene {
 
       const symResult = this.symmetry.update(dt, context.input, this.player);
       const playerEvents = this.player.update(dt, context.input, symResult);
+
+      // Tactile cursor cue when hovering an interactive prism
+      context.input.canvas.style.cursor = this.symmetry.hoveredShard ? 'pointer' : 'crosshair';
 
       for (const shard of symResult.rotatedShards) {
         if (audio) audio.playShardRotate();

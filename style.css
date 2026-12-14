@@ -1015,6 +1015,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: clamp(4px, 0.45cqw, 7px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
 .hud-tutorial-guide[hidden] {

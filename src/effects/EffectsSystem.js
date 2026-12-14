@@ -335,8 +335,9 @@ export class EffectsSystem {
     }
 
     if (this.transitionAlpha > 0.01) {
+      const eased = this.transitionAlpha ** 1.45;
       ctx.save();
-      ctx.fillStyle = `rgba(11, 5, 16, ${this.transitionAlpha * 0.92})`;
+      ctx.fillStyle = `rgba(11, 5, 16, ${eased * 0.94})`;
       ctx.fillRect(0, 0, width, height);
       ctx.restore();
     }
