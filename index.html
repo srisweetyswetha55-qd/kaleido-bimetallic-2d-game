@@ -60,7 +60,7 @@
           </nav>
 
           <footer class="menu-footer">
-            <span class="version-badge">v0.4.0</span>
+            <span class="version-badge">v0.5.0</span>
             <span class="footer-divider" aria-hidden="true"></span>
             <span class="footer-hint">Use Arrow Keys or Pointer</span>
           </footer>
@@ -162,13 +162,81 @@
         </div>
       </section>
 
-      <!-- Minimal In-Game Top Corner Return Trigger -->
-      <div id="hud-overlay" class="hud-overlay" hidden>
-        <button type="button" id="btn-return-menu" class="hud-pill-btn">
-          <span class="btn-glyph" aria-hidden="true"></span>
-          <span>Menu</span>
-        </button>
-      </div>
+      <!-- In-Game Heads-Up Display -->
+      <section id="hud-overlay" class="hud-overlay" aria-label="Game Heads-Up Display" hidden>
+        <div class="hud-row hud-row--top">
+          <div class="hud-cluster hud-cluster--left">
+            <div class="hud-panel hud-level-card">
+              <span class="hud-label">Level</span>
+              <strong id="hud-level" class="hud-value hud-value--amber">1</strong>
+            </div>
+
+            <div class="hud-panel hud-objective-card">
+              <span class="hud-label">Objective</span>
+              <span id="hud-objective" class="hud-objective-text">Align the Bimetallic Prisms (0/3)</span>
+            </div>
+          </div>
+
+          <div class="hud-panel hud-center-bar">
+            <div class="hud-stat">
+              <span class="hud-label">Time</span>
+              <strong id="hud-timer" class="hud-value hud-tabular">00:00</strong>
+            </div>
+            <span class="hud-divider" aria-hidden="true"></span>
+            <div class="hud-stat">
+              <span class="hud-label">Score</span>
+              <strong id="hud-score" class="hud-value hud-value--amber hud-tabular">0</strong>
+            </div>
+          </div>
+
+          <div class="hud-cluster hud-cluster--right">
+            <button type="button" id="btn-return-menu" class="hud-pill-btn" title="Return to Main Menu (ESC)">
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span>Menu</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-row hud-row--bottom">
+          <div class="hud-panel hud-meter-card" id="hud-heat-card">
+            <div class="hud-meter-head">
+              <span class="hud-label">Heat Meter</span>
+              <strong id="hud-heat-value" class="hud-meter-readout hud-tabular">32%</strong>
+            </div>
+            <div
+              id="hud-heat-track"
+              class="hud-bar-track"
+              role="progressbar"
+              aria-label="Heat Meter"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="32"
+            >
+              <div id="hud-heat-fill" class="hud-bar-fill hud-bar-fill--amber" style="width: 32%"></div>
+              <div class="hud-bar-ticks" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="hud-panel hud-meter-card" id="hud-stability-card">
+            <div class="hud-meter-head">
+              <span class="hud-label">Crystal Stability</span>
+              <strong id="hud-stability-value" class="hud-meter-readout hud-tabular">100%</strong>
+            </div>
+            <div
+              id="hud-stability-track"
+              class="hud-bar-track"
+              role="progressbar"
+              aria-label="Crystal Stability"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+            >
+              <div id="hud-stability-fill" class="hud-bar-fill hud-bar-fill--amethyst" style="width: 100%"></div>
+              <div class="hud-bar-ticks" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <noscript>

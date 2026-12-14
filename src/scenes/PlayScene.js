@@ -2,23 +2,28 @@ import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Prepared for Phase 5+ gameplay entities while maintaining the live visual environment.
+ * Maintains live HUD telemetry (level, heat, stability, timer, objective, score).
  */
 export class PlayScene {
   constructor() {
     this.time = 0;
-    this.fps = 0;
     this.environment = null;
+    this.hudState = this._createInitialHudState();
   }
 
   enter(context) {
     this.time = 0;
+    this.hudState = this._createInitialHudState();
     this.environment = context.environment || new VisualEnvironment(context.config);
+
+    if (context.hud) {
+      context.hud.update(this.hudState);
+    }
   }
 
-  update(dt, context, stats) {
+  update(dt, context) {
     this.time += dt;
-    this.fps = stats ? stats.fps : 0;
+    this.hudState.elapsedSeconds += dt;
 
     const settings = context.settings;
     const envOptions = settings
@@ -31,10 +36,14 @@ export class PlayScene {
     if (this.environment) {
       this.environment.update(dt, envOptions);
     }
+
+    if (context.hud) {
+      context.hud.update(this.hudState);
+    }
   }
 
   render(ctx, context) {
-    const { width, height, palette, layout } = context.config;
+    const { width, height, palette } = context.config;
     const { pointer } = context.input;
     const settings = context.settings;
     const envOptions = settings
@@ -52,17 +61,17 @@ export class PlayScene {
     if (pointer.inside) {
       this._drawReticle(ctx, pointer.x, pointer.y, palette);
     }
+  }
 
-    // Top-left minimal stage status
-    const padX = layout.safeArea.x + 16;
-    const padY = layout.safeArea.y + 12;
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = palette.textMuted;
-    ctx.fillText(`SANCTUARY STAGE  |  FPS: ${this.fps}  |  ESC: Menu`, padX, padY);
-    ctx.restore();
+  _createInitialHudState() {
+    return {
+      level: 1,
+      objective: 'Align the Bimetallic Prisms (0/3)',
+      elapsedSeconds: 0,
+      score: 0,
+      heat: 32,
+      stability: 100,
+    };
   }
 
   _drawReticle(ctx, x, y, palette) {

@@ -6,11 +6,12 @@ import { SettingsStore } from './src/core/SettingsStore.js';
 import { VisualEnvironment } from './src/environment/VisualEnvironment.js';
 import { MenuScene } from './src/scenes/MenuScene.js';
 import { PlayScene } from './src/scenes/PlayScene.js';
+import { HudController } from './src/ui/HudController.js';
 import { MainMenuController } from './src/ui/MainMenuController.js';
 
 /**
  * Entry point for Kaleido Bimetallic.
- * Initializes core 2D systems, shared visual environment, and the Main Menu UI.
+ * Initializes core 2D systems, shared visual environment, Main Menu, and HUD.
  */
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -21,7 +22,8 @@ function bootstrap() {
   const input = new Input(canvas, GAME_CONFIG);
   const settings = new SettingsStore();
   const environment = new VisualEnvironment(GAME_CONFIG);
-  const context = { config: GAME_CONFIG, input, settings, environment };
+  const hud = new HudController();
+  const context = { config: GAME_CONFIG, input, settings, environment, hud };
 
   const scenes = new SceneManager(context);
   const engine = new Engine({ canvas, config: GAME_CONFIG, input, scenes });

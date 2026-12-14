@@ -644,27 +644,235 @@ body {
 }
 
 /* =========================================================
-   In-Game HUD Return Button
+   In-Game Heads-Up Display (Royal Amethyst & Amber Theme)
    ========================================================= */
 .hud-overlay {
   position: absolute;
-  top: clamp(10px, 2.2cqw, 24px);
-  right: clamp(10px, 2.2cqw, 24px);
+  inset: 0;
   z-index: 4;
+  pointer-events: none;
+  padding: clamp(8px, 1.7cqw, 22px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  animation: hudFadeIn 0.28s ease;
 }
 
 .hud-overlay[hidden] {
   display: none;
 }
 
+.hud-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: clamp(6px, 1cqw, 14px);
+}
+
+.hud-row--bottom {
+  align-items: flex-end;
+}
+
+.hud-cluster {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.85cqw, 12px);
+}
+
+.hud-cluster--left {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hud-cluster--right {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+
+.hud-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(29, 12, 41, 0.88) 0%,
+    rgba(14, 6, 22, 0.92) 100%
+  );
+  border: 1px solid rgba(165, 98, 219, 0.34);
+  border-radius: 8px;
+  padding: clamp(5px, 0.65cqw, 9px) clamp(9px, 1.1cqw, 15px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow:
+    0 8px 22px rgba(5, 2, 8, 0.68),
+    0 0 14px rgba(126, 61, 179, 0.14),
+    inset 0 1px 0 rgba(243, 208, 202, 0.16);
+}
+
+.hud-label {
+  display: block;
+  font-size: clamp(8px, 0.72cqw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rose-gold);
+  line-height: 1.15;
+}
+
+.hud-value {
+  display: block;
+  font-size: clamp(12px, 1.38cqw, 19px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.hud-value--amber {
+  color: var(--amber-bright);
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+.hud-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: clamp(52px, 5.2cqw, 74px);
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.hud-objective-card {
+  max-width: clamp(150px, 23cqw, 300px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-objective-text {
+  font-size: clamp(10px, 0.96cqw, 13px);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-center-bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.3cqw, 18px);
+  border-color: rgba(245, 158, 11, 0.38);
+  padding: clamp(5px, 0.65cqw, 9px) clamp(12px, 1.45cqw, 22px);
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: clamp(48px, 4.8cqw, 72px);
+}
+
+.hud-divider {
+  width: 1px;
+  height: clamp(20px, 2.2cqw, 30px);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(222, 156, 154, 0.48),
+    transparent
+  );
+}
+
+/* Bottom Flanking Gauges (Heat Meter & Crystal Stability) */
+.hud-meter-card {
+  width: clamp(155px, 24cqw, 310px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.48cqw, 7px);
+}
+
+.hud-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-meter-readout {
+  font-size: clamp(11px, 1.08cqw, 15px);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hud-bar-track {
+  position: relative;
+  width: 100%;
+  height: clamp(8px, 0.9cqw, 12px);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(8, 3, 13, 0.92);
+  border: 1px solid rgba(222, 156, 154, 0.24);
+  box-shadow: inset 0 2px 5px rgba(4, 1, 8, 0.85);
+}
+
+.hud-bar-fill {
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.18s ease-out;
+}
+
+.hud-bar-fill--amber {
+  background: linear-gradient(
+    90deg,
+    #92400e 0%,
+    var(--amber) 58%,
+    var(--amber-bright) 100%
+  );
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+}
+
+.hud-bar-fill--amethyst {
+  background: linear-gradient(
+    90deg,
+    #4d226e 0%,
+    var(--royal-amethyst) 52%,
+    var(--amethyst-bright) 82%,
+    var(--rose-gold) 100%
+  );
+  box-shadow: 0 0 12px rgba(165, 98, 219, 0.52);
+}
+
+.hud-bar-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(20% - 1px),
+    rgba(8, 3, 13, 0.45) calc(20% - 1px),
+    rgba(8, 3, 13, 0.45) 20%
+  );
+}
+
+.hud-meter-card.is-warning {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow:
+    0 8px 22px rgba(5, 2, 8, 0.72),
+    0 0 18px rgba(245, 158, 11, 0.28);
+}
+
 .hud-pill-btn {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: clamp(6px, 0.7cqw, 9px) clamp(10px, 1.2cqw, 16px);
   border-radius: 999px;
   border: 1px solid rgba(222, 156, 154, 0.36);
-  background: rgba(20, 8, 29, 0.82);
+  background: rgba(20, 8, 29, 0.86);
   color: var(--rose-gold-light);
   font-family: inherit;
   font-size: clamp(10px, 0.98cqw, 13px);
@@ -686,6 +894,17 @@ body {
 
 .hud-pill-btn:active {
   transform: scale(0.96);
+}
+
+@keyframes hudFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .noscript-notice {
