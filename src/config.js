@@ -8,7 +8,7 @@ const SAFE_MARGIN = 32;
 
 export const GAME_CONFIG = Object.freeze({
   title: 'Kaleido Bimetallic',
-  version: '0.9.0',
+  version: '0.10.0',
   width: LOGICAL_WIDTH,
   height: LOGICAL_HEIGHT,
   aspectRatio: LOGICAL_WIDTH / LOGICAL_HEIGHT,
@@ -55,6 +55,18 @@ export const GAME_CONFIG = Object.freeze({
     dampingRatio: 0.48,
     contactWindow: 9,
     manualHeatRate: 36,
+  }),
+  heatThresholds: Object.freeze({
+    hysteresis: 3,
+    dwellSeconds: 0.18,
+    cooldownSeconds: 1.2,
+    tiers: Object.freeze([
+      Object.freeze({ id: 'cryo', label: 'CRYO', min: 0, max: 20 }),
+      Object.freeze({ id: 'temperate', label: 'TEMPERATE', min: 20, max: 50 }),
+      Object.freeze({ id: 'harmonic', label: 'HARMONIC', min: 50, max: 75 }),
+      Object.freeze({ id: 'surge', label: 'SURGE', min: 75, max: 90 }),
+      Object.freeze({ id: 'overheat', label: 'OVERHEAT', min: 90, max: 100 }),
+    ]),
   }),
   palette: Object.freeze({
     background: '#0b0510',

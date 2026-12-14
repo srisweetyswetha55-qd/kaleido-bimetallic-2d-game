@@ -60,7 +60,7 @@
           </nav>
 
           <footer class="menu-footer">
-            <span class="version-badge">v0.9.0</span>
+            <span class="version-badge">v0.10.0</span>
             <span class="footer-divider" aria-hidden="true"></span>
             <span id="menu-asset-status">Loading Sprites...</span>
           </footer>
@@ -198,10 +198,16 @@
         </div>
 
         <div class="hud-row hud-row--bottom">
-          <div class="hud-panel hud-meter-card" id="hud-heat-card">
+          <div class="hud-panel hud-meter-card" id="hud-heat-card" data-tier="temperate">
             <div class="hud-meter-head">
-              <span class="hud-label">Heat Meter</span>
-              <strong id="hud-heat-value" class="hud-meter-readout hud-tabular">32%</strong>
+              <div class="hud-meter-title-group">
+                <span class="hud-label">Heat Meter</span>
+                <span id="hud-heat-tier" class="hud-tier-badge">TEMPERATE</span>
+              </div>
+              <div class="hud-meter-readout-group">
+                <span id="hud-heat-trend" class="hud-heat-trend" aria-hidden="true">•</span>
+                <strong id="hud-heat-value" class="hud-meter-readout hud-tabular">32%</strong>
+              </div>
             </div>
             <div
               id="hud-heat-track"
@@ -213,6 +219,12 @@
               aria-valuenow="32"
             >
               <div id="hud-heat-fill" class="hud-bar-fill hud-bar-fill--amber" style="width: 32%"></div>
+              <div class="hud-threshold-markers" aria-hidden="true">
+                <span class="hud-threshold-pin" style="left: 20%" title="Cryo / Temperate (20%)"></span>
+                <span class="hud-threshold-pin hud-threshold-pin--harmonic" style="left: 50%" title="Harmonic (50%)"></span>
+                <span class="hud-threshold-pin" style="left: 75%" title="Surge (75%)"></span>
+                <span class="hud-threshold-pin hud-threshold-pin--critical" style="left: 90%" title="Overheat (90%)"></span>
+              </div>
               <div class="hud-bar-ticks" aria-hidden="true"></div>
             </div>
           </div>

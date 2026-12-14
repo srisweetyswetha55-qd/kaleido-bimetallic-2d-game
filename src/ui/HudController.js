@@ -13,6 +13,8 @@ export class HudController {
     this.elHeatFill = document.getElementById('hud-heat-fill');
     this.elHeatTrack = document.getElementById('hud-heat-track');
     this.elHeatCard = document.getElementById('hud-heat-card');
+    this.elHeatTier = document.getElementById('hud-heat-tier');
+    this.elHeatTrend = document.getElementById('hud-heat-trend');
 
     this.elStabilityValue = document.getElementById('hud-stability-value');
     this.elStabilityFill = document.getElementById('hud-stability-fill');
@@ -30,6 +32,9 @@ export class HudController {
    *   elapsedSeconds: number,
    *   score: number,
    *   heat: number,
+   *   heatTierId?: string,
+   *   heatTierLabel?: string,
+   *   heatTrend?: 'rising'|'falling'|'steady',
    *   stability: number
    * }} state
    */
@@ -54,8 +59,24 @@ export class HudController {
       this.elHeatFill,
       this.elHeatTrack,
       this.elHeatCard,
-      heat >= 80
+      heat >= 75
     );
+
+    const tierId = state.heatTierId || 'temperate';
+    const tierLabel = state.heatTierLabel || 'TEMPERATE';
+    this._setText(this.elHeatTier, 'heatTierLabel', tierLabel);
+    if (this.elHeatCard && this._cache.heatTierId !== tierId) {
+      this._cache.heatTierId = tierId;
+      this.elHeatCard.setAttribute('data-tier', tierId);
+    }
+
+    const trend = state.heatTrend || 'steady';
+    if (this.elHeatTrend && this._cache.heatTrend !== trend) {
+      this._cache.heatTrend = trend;
+      this.elHeatTrend.textContent = trend === 'rising' ? '▲' : trend === 'falling' ? '▼' : '•';
+      this.elHeatTrend.classList.toggle('is-rising', trend === 'rising');
+      this.elHeatTrend.classList.toggle('is-falling', trend === 'falling');
+    }
 
     const stability = this._clampPercent(state.stability ?? 100);
     this._updateMeter(

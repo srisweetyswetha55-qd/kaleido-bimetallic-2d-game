@@ -794,9 +794,43 @@ body {
 
 .hud-meter-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.hud-meter-title-group,
+.hud-meter-readout-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-tier-badge {
+  font-size: clamp(7.5px, 0.65cqw, 9.5px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(43, 18, 59, 0.85);
+  border: 1px solid rgba(222, 156, 154, 0.28);
+  color: var(--rose-gold-light);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.hud-heat-trend {
+  font-size: clamp(9px, 0.78cqw, 11px);
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.hud-heat-trend.is-rising {
+  color: var(--amber-bright);
+}
+
+.hud-heat-trend.is-falling {
+  color: var(--amethyst-bright);
 }
 
 .hud-meter-readout {
@@ -820,7 +854,7 @@ body {
   position: relative;
   height: 100%;
   border-radius: inherit;
-  transition: width 0.18s ease-out;
+  transition: width 0.14s ease-out, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .hud-bar-fill--amber {
@@ -842,6 +876,78 @@ body {
     var(--rose-gold) 100%
   );
   box-shadow: 0 0 12px rgba(165, 98, 219, 0.52);
+}
+
+/* Threshold markers on Heat Meter track */
+.hud-threshold-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hud-threshold-pin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: rgba(243, 208, 202, 0.48);
+  transform: translateX(-50%);
+}
+
+.hud-threshold-pin--harmonic {
+  background: rgba(251, 191, 36, 0.72);
+}
+
+.hud-threshold-pin--critical {
+  background: rgba(251, 191, 36, 0.92);
+}
+
+/* Heat Tier Dynamic States */
+#hud-heat-card[data-tier="cryo"] .hud-tier-badge {
+  border-color: rgba(165, 98, 219, 0.65);
+  color: var(--amethyst-bright);
+}
+
+#hud-heat-card[data-tier="cryo"] .hud-bar-fill--amber {
+  background: linear-gradient(90deg, #3b1c4d 0%, var(--royal-amethyst) 65%, var(--amethyst-bright) 100%);
+  box-shadow: 0 0 12px rgba(165, 98, 219, 0.52);
+}
+
+#hud-heat-card[data-tier="harmonic"] {
+  border-color: rgba(245, 158, 11, 0.58);
+}
+
+#hud-heat-card[data-tier="harmonic"] .hud-tier-badge {
+  background: rgba(146, 64, 14, 0.55);
+  border-color: var(--amber);
+  color: var(--amber-bright);
+}
+
+#hud-heat-card[data-tier="surge"] {
+  border-color: rgba(251, 191, 36, 0.72);
+}
+
+#hud-heat-card[data-tier="surge"] .hud-tier-badge {
+  background: rgba(180, 83, 9, 0.72);
+  border-color: var(--amber-bright);
+  color: #fde68a;
+}
+
+#hud-heat-card[data-tier="overheat"] {
+  border-color: rgba(251, 191, 36, 0.92);
+  animation: heatPulseWarn 0.9s ease-in-out infinite;
+}
+
+#hud-heat-card[data-tier="overheat"] .hud-tier-badge {
+  background: rgba(133, 75, 84, 0.88);
+  border-color: var(--amber-bright);
+  color: #fde68a;
+}
+
+#hud-heat-card[data-tier="overheat"] .hud-bar-fill--amber {
+  background: linear-gradient(90deg, #b45309 0%, var(--amber-bright) 55%, #fde68a 100%);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.85);
 }
 
 .hud-bar-ticks {
@@ -904,6 +1010,20 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes heatPulseWarn {
+  0%,
+  100% {
+    box-shadow:
+      0 8px 22px rgba(5, 2, 8, 0.72),
+      0 0 16px rgba(245, 158, 11, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 8px 24px rgba(5, 2, 8, 0.8),
+      0 0 28px rgba(251, 191, 36, 0.55);
   }
 }
 

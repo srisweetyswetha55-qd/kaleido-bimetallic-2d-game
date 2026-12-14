@@ -1,12 +1,13 @@
 import { PlayerShard } from '../entities/PlayerShard.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
+import { HeatThresholdSystem } from '../gameplay/HeatThresholdSystem.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
  * Integrates PlayerShard controls, SymmetrySystem alignment, BimetallicSystem
- * thermal-bend mechanics, and live HUD telemetry.
+ * thermal-bend mechanics, HeatThresholdSystem, and real-time HUD telemetry.
  */
 export class PlayScene {
   constructor() {
@@ -15,6 +16,7 @@ export class PlayScene {
     this.player = null;
     this.symmetry = null;
     this.bimetallic = null;
+    this.heatSystem = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -26,6 +28,7 @@ export class PlayScene {
     this.symmetry = new SymmetrySystem(context.config);
     this.bimetallic = new BimetallicSystem(context.config);
     this.bimetallic.syncWithShards(this.symmetry.shards);
+    this.heatSystem = new HeatThresholdSystem(context.config, this.hudState.heat);
 
     if (context.input) {
       context.input.reset();
@@ -90,6 +93,18 @@ export class PlayScene {
         this.hudState.heat = bimResult.heatOutput;
         this.hudState.score += bimResult.scoreBonus;
       }
+
+      if (this.heatSystem) {
+        const heatResult = this.heatSystem.update(dt, this.hudState.heat);
+        this.hudState.heat = heatResult.temperature;
+        this.hudState.heatTierId = heatResult.tierId;
+        this.hudState.heatTierLabel = heatResult.tierLabel;
+        this.hudState.heatTrend = heatResult.trend;
+        this.hudState.stability = Math.min(
+          100,
+          Math.max(0, this.hudState.stability + heatResult.stabilityDelta)
+        );
+      }
     }
 
     if (context.hud) {
@@ -113,6 +128,10 @@ export class PlayScene {
     }
 
     this._drawArenaBounds(ctx, layout.arena);
+
+    if (this.heatSystem) {
+      this.heatSystem.render(ctx);
+    }
 
     if (this.bimetallic) {
       this.bimetallic.render(ctx);
@@ -140,6 +159,9 @@ export class PlayScene {
       elapsedSeconds: 0,
       score: 0,
       heat: 32,
+      heatTierId: 'temperate',
+      heatTierLabel: 'TEMPERATE',
+      heatTrend: 'steady',
       stability: 100,
     };
   }
