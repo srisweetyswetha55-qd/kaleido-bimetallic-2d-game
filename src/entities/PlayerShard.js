@@ -38,9 +38,15 @@ export class PlayerShard {
    * Processes player input and updates smooth physics and feedback effects.
    * @param {number} dt
    * @param {import('../core/Input.js').Input} input
+   * @param {{
+   *   consumedLeftClick?: boolean,
+   *   consumedRightClick?: boolean,
+   *   consumedWheel?: boolean,
+   *   consumedKeysQE?: boolean
+   * }} [consumed]
    * @returns {{ pulsed: boolean, rotated: boolean, polaritySwitched: boolean }}
    */
-  update(dt, input) {
+  update(dt, input, consumed = {}) {
     this.time += dt;
     this.pulseTimer = Math.max(0, this.pulseTimer - dt);
     this.polarityTimer = Math.max(0, this.polarityTimer - dt);
@@ -62,7 +68,7 @@ export class PlayerShard {
     }
 
     // Left-click: click on shard to pulse, or click arena to glide smoothly
-    if (input.pointer.justPressed && input.pointer.inside) {
+    if (!consumed.consumedLeftClick && input.pointer.justPressed && input.pointer.inside) {
       const distToShard = Math.hypot(input.pointer.x - this.x, input.pointer.y - this.y);
       if (distToShard <= pCfg.radius * 1.45) {
         if (this._tryPulse()) {
@@ -78,7 +84,7 @@ export class PlayerShard {
     this._updateMovement(dt, axis, hasKeyboardMove, pCfg);
 
     // Shard rotation controls: Q / E hold, Mouse Wheel, Right-Click snap
-    events.rotated = this._updateRotation(dt, input, pCfg);
+    events.rotated = this._updateRotation(dt, input, pCfg, consumed);
 
     // Spacebar: emit bimetallic pulse & toggle polarity
     if (input.wasKeyPressed('Space')) {
@@ -200,29 +206,33 @@ export class PlayerShard {
     }
   }
 
-  _updateRotation(dt, input, pCfg) {
+  _updateRotation(dt, input, pCfg, consumed = {}) {
     let rotated = false;
 
-    const ccw = input.isKeyDown('KeyQ');
-    const cw = input.isKeyDown('KeyE');
-    const holdDir = (cw ? 1 : 0) - (ccw ? 1 : 0);
+    if (!consumed.consumedKeysQE) {
+      const ccw = input.isKeyDown('KeyQ');
+      const cw = input.isKeyDown('KeyE');
+      const holdDir = (cw ? 1 : 0) - (ccw ? 1 : 0);
 
-    if (holdDir !== 0) {
-      this.targetAngle += holdDir * pCfg.rotateHoldSpeed * dt;
-      this.rotationDir = holdDir;
-      this.rotationFeedback = 1;
-      rotated = true;
+      if (holdDir !== 0) {
+        this.targetAngle += holdDir * pCfg.rotateHoldSpeed * dt;
+        this.rotationDir = holdDir;
+        this.rotationFeedback = 1;
+        rotated = true;
+      }
     }
 
-    const wheelSteps = input.consumeWheelSteps();
-    if (wheelSteps !== 0) {
-      this.targetAngle += wheelSteps * pCfg.rotateStepRad;
-      this.rotationDir = Math.sign(wheelSteps);
-      this.rotationFeedback = 1;
-      rotated = true;
+    if (!consumed.consumedWheel) {
+      const wheelSteps = input.consumeWheelSteps();
+      if (wheelSteps !== 0) {
+        this.targetAngle += wheelSteps * pCfg.rotateStepRad;
+        this.rotationDir = Math.sign(wheelSteps);
+        this.rotationFeedback = 1;
+        rotated = true;
+      }
     }
 
-    if (input.pointer.rightJustPressed && input.pointer.inside) {
+    if (!consumed.consumedRightClick && input.pointer.rightJustPressed && input.pointer.inside) {
       this.targetAngle += pCfg.snapStepRad;
       this.rotationDir = 1;
       this.rotationFeedback = 1;

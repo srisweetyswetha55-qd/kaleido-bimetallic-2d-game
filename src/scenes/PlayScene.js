@@ -1,15 +1,17 @@
 import { PlayerShard } from '../entities/PlayerShard.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
+import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Connects keyboard and mouse player controls to the PlayerShard and live HUD.
+ * Integrates PlayerShard controls, SymmetrySystem puzzle alignment, and live HUD telemetry.
  */
 export class PlayScene {
   constructor() {
     this.time = 0;
     this.environment = null;
     this.player = null;
+    this.symmetry = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -18,6 +20,7 @@ export class PlayScene {
     this.hudState = this._createInitialHudState();
     this.environment = context.environment || new VisualEnvironment(context.config);
     this.player = new PlayerShard(context.config);
+    this.symmetry = new SymmetrySystem(context.config);
 
     if (context.input) {
       context.input.reset();
@@ -49,11 +52,20 @@ export class PlayScene {
       this.environment.update(dt, envOptions);
     }
 
-    if (this.player && context.input) {
-      const events = this.player.update(dt, context.input);
-      if (events.pulsed) {
+    let symResult = null;
+    if (this.symmetry && this.player && context.input) {
+      symResult = this.symmetry.update(dt, context.input, this.player);
+      const playerEvents = this.player.update(dt, context.input, symResult);
+
+      if (playerEvents.pulsed) {
         this.hudState.heat = Math.min(100, this.hudState.heat + 12);
       }
+
+      this.hudState.heat = Math.min(100, this.hudState.heat + symResult.heatDelta);
+      this.hudState.score += symResult.scoreDelta;
+      this.hudState.stability = Math.min(100, this.hudState.stability + symResult.stabilityDelta);
+      this.hudState.level = this.symmetry.level;
+      this.hudState.objective = `Align the Bimetallic Prisms (${symResult.alignedCount}/${symResult.totalCount})`;
     }
 
     // Gradually cool thermal heat toward sanctuary baseline (32%)
@@ -80,14 +92,16 @@ export class PlayScene {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Subtle playable sanctuary boundary guide
     this._drawArenaBounds(ctx, layout.arena);
+
+    if (this.symmetry) {
+      this.symmetry.render(ctx, this.player);
+    }
 
     if (this.player) {
       this.player.render(ctx);
     }
 
-    // Pointer reticle & subtle sightline when pointer is inside the canvas
     if (pointer.inside) {
       this._drawReticle(ctx, pointer.x, pointer.y, palette);
     }
@@ -144,7 +158,7 @@ export class PlayScene {
     ctx.fillStyle = palette.textMuted;
     ctx.globalAlpha = 0.78;
     ctx.fillText(
-      'WASD / Arrows: Move  •  Click: Glide  •  Q / E / Wheel / Right-Click: Rotate  •  Space: Pulse',
+      'Click Shard / Wheel: Rotate  •  WASD / Arrows: Move  •  Space / Q / E near Shard: Align',
       width / 2,
       height - 24
     );
