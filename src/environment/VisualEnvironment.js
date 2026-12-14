@@ -64,6 +64,9 @@ export class VisualEnvironment {
     if (complexityLevel >= 2) {
       this.stainedGlass.renderDualVaultOverlay(ctx, this.time);
     }
+    if (complexityLevel >= 3) {
+      this.stainedGlass.renderFracturedVaultOverlay(ctx, this.time);
+    }
 
     if (ambientFx) {
       this.stainedGlass.renderLuminance(ctx, this.time);

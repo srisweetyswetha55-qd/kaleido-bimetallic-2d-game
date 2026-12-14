@@ -53,19 +53,33 @@ export class SymmetrySystem {
     }
 
     const shardCount = spec?.shardCount ?? Math.min(6, 1 + level);
-    const orbitRx = level === 1 ? 230 : 256;
-    const orbitRy = level === 1 ? 142 : 156;
+    const stepAngle = spec?.shardStepAngle ?? Math.PI / 4;
+    const orbitRx = level === 1 ? 230 : shardCount >= 6 ? 268 : 256;
+    const orbitRy = level === 1 ? 142 : shardCount >= 6 ? 168 : 156;
 
-    const offsetsPool = level === 1 ? [-1, 2] : [-3, 2, -2, 3, -1, 1];
+    const offsetsPool = level === 1
+      ? [-1, 2]
+      : shardCount >= 6
+        ? [-4, 3, -3, 4, -2, 2]
+        : [-3, 2, -2, 3, -1, 1];
     this.shards = [];
 
     for (let i = 0; i < shardCount; i += 1) {
-      // Place shards symmetrically around the sanctuary center (split-lane diagonal layout for 4 shards)
+      // Place shards symmetrically across split lanes
       let baseTheta;
       if (shardCount === 2) {
         baseTheta = [Math.PI, 0][i];
       } else if (shardCount === 4) {
         baseTheta = [Math.PI * 0.78, Math.PI * 0.22, -Math.PI * 0.22, -Math.PI * 0.78][i];
+      } else if (shardCount === 6) {
+        baseTheta = [
+          Math.PI * 0.78,
+          Math.PI * 0.22,
+          -Math.PI * 0.78,
+          -Math.PI * 0.22,
+          Math.PI,
+          0,
+        ][i];
       } else {
         baseTheta = (i / shardCount) * Math.PI * 2 - Math.PI / 2;
       }
@@ -73,8 +87,9 @@ export class SymmetrySystem {
       const x = this.center.x + Math.cos(baseTheta) * orbitRx;
       const y = this.center.y + Math.sin(baseTheta) * orbitRy;
 
-      // Target symmetry orientation points inward toward the Sanctuary Core
-      const targetAngle = Math.atan2(this.center.y - y, this.center.x - x);
+      // Fractured mid-lane shards (#5 and #6) align outward, while primary shards align inward
+      const inwardAngle = Math.atan2(this.center.y - y, this.center.x - x);
+      const targetAngle = shardCount >= 6 && i >= 4 ? inwardAngle + Math.PI : inwardAngle;
       const offsetSteps = level === 1
         ? offsetsPool[i % offsetsPool.length]
         : offsetsPool[(i + level) % offsetsPool.length];
@@ -88,6 +103,7 @@ export class SymmetrySystem {
           polarity: i % 2 === 0 ? 'amber' : 'amethyst',
           targetAngle,
           initialOffsetSteps: offsetSteps,
+          stepAngle,
           radius: 30,
         })
       );

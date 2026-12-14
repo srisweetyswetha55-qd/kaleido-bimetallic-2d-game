@@ -10,6 +10,8 @@ export class StainedGlassRenderer {
     this.config = config;
     this._dualWashCache = null;
     this._dualRingCache = null;
+    this._fractureVeinsCache = null;
+    this._fractureRingCache = null;
   }
 
   /**
@@ -90,6 +92,146 @@ export class StainedGlassRenderer {
     const half = this._dualRingCache.width / 2;
     ctx.drawImage(this._dualRingCache, -half, -half);
     ctx.restore();
+  }
+
+  /**
+   * Unique Fractured Symmetry stained-glass overlay for Level 3+:
+   * renders gilded kintsugi fracture veins, tri-zone glass shards, and a
+   * counter-rotating fractured hex-cusp mandala (offscreen-cached).
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} time
+   */
+  renderFracturedVaultOverlay(ctx, time) {
+    if (!this._fractureVeinsCache || !this._fractureRingCache) {
+      this._buildFracturedVaultCaches();
+    }
+
+    const { width } = this.config;
+    const cx = width / 2;
+    const cy = 268;
+
+    ctx.drawImage(this._fractureVeinsCache, 0, 0);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-time * 0.06);
+    const half = this._fractureRingCache.width / 2;
+    ctx.drawImage(this._fractureRingCache, -half, -half);
+    ctx.restore();
+  }
+
+  _buildFracturedVaultCaches() {
+    const { width, height, layout, palette } = this.config;
+    const { arena } = layout;
+
+    // 1. Kintsugi stained-glass fracture veins across the upper & side vault
+    const veinsCanvas = document.createElement('canvas');
+    veinsCanvas.width = width;
+    veinsCanvas.height = height;
+    const vCtx = veinsCanvas.getContext('2d');
+    if (vCtx) {
+      const cx = width / 2;
+      const cy = 268;
+
+      // Subtle harmonic crown glow at top-center
+      const crownGrad = vCtx.createRadialGradient(cx, arena.top + 30, 12, cx, arena.top + 30, 260);
+      crownGrad.addColorStop(0, 'rgba(222, 156, 154, 0.14)');
+      crownGrad.addColorStop(0.55, 'rgba(126, 61, 179, 0.08)');
+      crownGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      vCtx.fillStyle = crownGrad;
+      vCtx.fillRect(cx - 260, arena.top - 40, 520, 320);
+
+      const cracks = [
+        [[cx - 210, cy - 60], [cx - 290, cy - 115], [cx - 380, cy - 95], [cx - 460, cy - 150]],
+        [[cx + 210, cy - 60], [cx + 295, cy - 110], [cx + 375, cy - 88], [cx + 465, cy - 145]],
+        [[cx - 170, cy + 125], [cx - 260, cy + 178], [cx - 350, cy + 162], [cx - 445, cy + 225]],
+        [[cx + 170, cy + 125], [cx + 265, cy + 175], [cx + 355, cy + 160], [cx + 450, cy + 220]],
+        [[cx - 95, cy - 195], [cx - 135, cy - 238], [cx - 210, cy - 245]],
+        [[cx + 95, cy - 195], [cx + 138, cy - 238], [cx + 215, cy - 245]],
+      ];
+
+      vCtx.lineCap = 'round';
+      vCtx.lineJoin = 'round';
+
+      // Dark Plum lead fracture shadow
+      vCtx.strokeStyle = 'rgba(9, 3, 14, 0.85)';
+      vCtx.lineWidth = 4.5;
+      for (const path of cracks) {
+        vCtx.beginPath();
+        vCtx.moveTo(path[0][0], path[0][1]);
+        for (let i = 1; i < path.length; i += 1) {
+          vCtx.lineTo(path[i][0], path[i][1]);
+        }
+        vCtx.stroke();
+      }
+
+      // Gilded Rose Gold & Amber inner kintsugi seam
+      vCtx.lineWidth = 1.6;
+      for (let c = 0; c < cracks.length; c += 1) {
+        const path = cracks[c];
+        vCtx.strokeStyle = c % 2 === 0 ? 'rgba(245, 158, 11, 0.55)' : 'rgba(243, 208, 202, 0.52)';
+        vCtx.beginPath();
+        vCtx.moveTo(path[0][0], path[0][1]);
+        for (let i = 1; i < path.length; i += 1) {
+          vCtx.lineTo(path[i][0], path[i][1]);
+        }
+        vCtx.stroke();
+      }
+    }
+    this._fractureVeinsCache = veinsCanvas;
+
+    // 2. Counter-rotating fractured hexagram cusp mandala
+    const ringSize = 620;
+    const ringCanvas = document.createElement('canvas');
+    ringCanvas.width = ringSize;
+    ringCanvas.height = ringSize;
+    const rCtx = ringCanvas.getContext('2d');
+    if (rCtx) {
+      rCtx.translate(ringSize / 2, ringSize / 2);
+
+      // Twin fractured triangles forming a 6-fold shattered hexagram
+      for (let t = 0; t < 2; t += 1) {
+        rCtx.save();
+        rCtx.rotate(t * (Math.PI / 3));
+        rCtx.strokeStyle = t === 0 ? 'rgba(245, 158, 11, 0.28)' : 'rgba(165, 98, 219, 0.32)';
+        rCtx.lineWidth = 2;
+        rCtx.setLineDash([28, 14]);
+        rCtx.beginPath();
+        for (let v = 0; v < 3; v += 1) {
+          const a = (v / 3) * Math.PI * 2 - Math.PI / 2;
+          const x = Math.cos(a) * 292;
+          const y = Math.sin(a) * 292;
+          if (v === 0) rCtx.moveTo(x, y);
+          else rCtx.lineTo(x, y);
+        }
+        rCtx.closePath();
+        rCtx.stroke();
+        rCtx.restore();
+      }
+      rCtx.setLineDash([]);
+
+      // 12 outer fractured stained-glass shard cusps
+      const cusps = 12;
+      for (let i = 0; i < cusps; i += 1) {
+        const a = (i / cusps) * Math.PI * 2;
+        rCtx.save();
+        rCtx.rotate(a);
+        rCtx.fillStyle = i % 2 === 0
+          ? 'rgba(165, 98, 219, 0.14)'
+          : 'rgba(245, 158, 11, 0.14)';
+        rCtx.strokeStyle = palette.roseGoldGlow;
+        rCtx.lineWidth = 1.25;
+        rCtx.beginPath();
+        rCtx.moveTo(272, 0);
+        rCtx.lineTo(298, -10);
+        rCtx.lineTo(286, 12);
+        rCtx.closePath();
+        rCtx.fill();
+        rCtx.stroke();
+        rCtx.restore();
+      }
+    }
+    this._fractureRingCache = ringCanvas;
   }
 
   _buildDualVaultCaches() {

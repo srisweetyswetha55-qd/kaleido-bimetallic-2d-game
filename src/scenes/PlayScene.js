@@ -186,7 +186,11 @@ export class PlayScene {
     this.hudState.heatTrend = 'steady';
     this.hudState.stability = 100;
     this.hudState.guideTitle = `Level ${spec.level} • ${spec.name}`;
-    this.hudState.guideBadge = spec.isTutorial ? 'Guided Trial' : 'Split-Lane Trial';
+    this.hudState.guideBadge = spec.isTutorial
+      ? 'Guided Trial'
+      : spec.isFinalLevel
+        ? 'Final Trial'
+        : 'Split-Lane Trial';
     this.hudState.objective = `${spec.name} • Prisms 0/${spec.shardCount} • Latches 0/${spec.latchCount}`;
     this.hudState.tutorialSteps = this.levels.evaluate(0, {
       alignedCount: 0,
@@ -195,6 +199,7 @@ export class PlayScene {
       totalLatches: spec.latchCount,
       isCrystalBalanced: true,
       isCrystalFractured: false,
+      stability: 100,
       heatTierId: 'temperate',
     }).steps;
   }
@@ -413,6 +418,7 @@ export class PlayScene {
         totalLatches: circuitRes ? circuitRes.totalCount : spec.latchCount,
         isCrystalBalanced: payloadRes ? payloadRes.isBalanced : true,
         isCrystalFractured: payloadRes ? payloadRes.isFractured : false,
+        stability: payloadRes ? payloadRes.stability : this.hudState.stability,
         heatTierId: heatResult ? heatResult.tierId : 'temperate',
       });
 

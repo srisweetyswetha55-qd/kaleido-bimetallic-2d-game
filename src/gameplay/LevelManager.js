@@ -1,6 +1,9 @@
 /**
- * Defines level configurations (Level 1: Tutorial Vault, Level 2: Dual Target Vault, ...),
- * evaluates all level completion conditions, and drives guided tutorial/tactical hints.
+ * Defines level configurations:
+ * - Level 1: Tutorial Vault
+ * - Level 2: Dual Target Vault
+ * - Level 3: Fractured Symmetry
+ * Evaluates all level completion conditions and drives guided objectives.
  */
 export class LevelManager {
   constructor() {
@@ -24,12 +27,14 @@ export class LevelManager {
           'The Tutorial Vault resonates in harmony. Prepare for split-lane thermal mastery in the Dual Target Vault.',
         axisCount: 1,
         shardCount: 2,
+        shardStepAngle: Math.PI / 4,
         latchCount: 1,
         splitLanes: false,
-        latchDuration: 0, // Persistent latch in Tutorial Vault
+        latchDuration: 0,
         contactWindow: 9,
         ambientDriftRate: 0.32,
         beamTorqueScale: 1,
+        minStabilityRequired: 0,
         latchPresets: [{ temp: 62, tierId: 'harmonic' }],
         isTutorial: true,
         isFinalLevel: false,
@@ -43,15 +48,17 @@ export class LevelManager {
         name: 'Dual Target Vault',
         subtitle: 'Split-Lane Thermal Calibration',
         completionMessage:
-          'Both opposing thermal lanes stabilized! Enter the Grand Kaleido Sanctum to restore the Sanctuary.',
+          'Both opposing thermal lanes stabilized! Enter Fractured Symmetry to master all three thermal thresholds.',
         axisCount: 2,
         shardCount: 4,
+        shardStepAngle: Math.PI / 4,
         latchCount: 2,
         splitLanes: true,
-        latchDuration: 16, // Timed latch window requiring brisk split-lane calibration
-        contactWindow: 6, // Tighter heat threshold window
+        latchDuration: 16,
+        contactWindow: 6,
         ambientDriftRate: 0.52,
         beamTorqueScale: 1.25,
+        minStabilityRequired: 0,
         latchPresets: [
           { temp: 14, tierId: 'cryo' },
           { temp: 82, tierId: 'surge' },
@@ -64,27 +71,28 @@ export class LevelManager {
 
     return {
       level,
-      name: level === 3 ? 'Grand Kaleido Sanctum' : `Clockwork Sanctum ${level}`,
-      subtitle: 'Full Kaleidoscopic Resonance',
+      name: level === 3 ? 'Fractured Symmetry' : `Fractured Sanctum ${level}`,
+      subtitle: 'Tri-Threshold Shard Nexus',
       completionMessage:
-        'All kaleidoscopic chambers harmonized! You mastered bimetallic bending, thermal thresholds, and crystal balance.',
-      axisCount: Math.min(4, 2 + Math.floor((level - 2) / 2)),
-      shardCount: Math.min(6, 2 + level),
-      latchCount: Math.min(4, level),
+        'Fractured Symmetry restored! You unified all six precision prisms, three timed thermal latches, and the Heart Crystal.',
+      axisCount: 3,
+      shardCount: 6,
+      shardStepAngle: Math.PI / 6, // Complex 30-degree precision steps
+      latchCount: 3,
       splitLanes: true,
-      latchDuration: Math.max(12, 18 - level),
-      contactWindow: 5.5,
-      ambientDriftRate: 0.58,
-      beamTorqueScale: 1.35,
+      latchDuration: Math.max(10, 16 - level), // 13s on Level 3
+      contactWindow: 5, // Tighter 5-degree threshold window
+      ambientDriftRate: 0.65,
+      beamTorqueScale: 1.45,
+      minStabilityRequired: 60,
       latchPresets: [
         { temp: 14, tierId: 'cryo' },
         { temp: 82, tierId: 'surge' },
         { temp: 62, tierId: 'harmonic' },
-        { temp: 14, tierId: 'cryo' },
       ],
       isTutorial: false,
       isFinalLevel: level >= this.maxCampaignLevel,
-      completionBonus: 1200 + (level - 2) * 400,
+      completionBonus: 1800 + (level - 3) * 450,
     };
   }
 
@@ -105,6 +113,7 @@ export class LevelManager {
    *   totalLatches: number,
    *   isCrystalBalanced: boolean,
    *   isCrystalFractured: boolean,
+   *   stability?: number,
    *   heatTierId: string
    * }} state
    */
@@ -113,7 +122,8 @@ export class LevelManager {
 
     const shardsDone = state.totalShards > 0 && state.alignedCount >= state.totalShards;
     const latchesDone = state.totalLatches > 0 && state.latchedCount >= state.totalLatches;
-    const crystalDone = Boolean(state.isCrystalBalanced) && !state.isCrystalFractured;
+    const stabilityOk = (state.stability ?? 100) >= spec.minStabilityRequired;
+    const crystalDone = Boolean(state.isCrystalBalanced) && !state.isCrystalFractured && stabilityOk;
 
     let steps = [];
     if (spec.isTutorial) {
@@ -154,6 +164,27 @@ export class LevelManager {
         {
           id: 'balance',
           label: 'Maintain Heart Crystal Balance against dual-lane torque',
+          done: crystalDone,
+          active: shardsDone && latchesDone && !crystalDone,
+        },
+      ];
+    } else {
+      steps = [
+        {
+          id: 'shards',
+          label: `Fractured 30° Prisms (${state.alignedCount}/${state.totalShards}) — Precision split-lane alignment`,
+          done: shardsDone,
+          active: !shardsDone,
+        },
+        {
+          id: 'latch',
+          label: `Tri-Threshold Latches (${state.latchedCount}/${state.totalLatches}, ${spec.latchDuration}s) — CRYO, SURGE & HARMONIC`,
+          done: latchesDone,
+          active: shardsDone && !latchesDone,
+        },
+        {
+          id: 'balance',
+          label: `Balance Heart Crystal at ≥${spec.minStabilityRequired}% Stability under high torque`,
           done: crystalDone,
           active: shardsDone && latchesDone && !crystalDone,
         },

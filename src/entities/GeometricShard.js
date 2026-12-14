@@ -35,7 +35,7 @@ export class GeometricShard {
     this.polarity = options.polarity;
     this.radius = options.radius ?? 30;
 
-    this.stepAngle = Math.PI / 4; // 45-degree clean snap steps
+    this.stepAngle = options.stepAngle ?? Math.PI / 4; // 45° default, 30° for Fractured Symmetry
     this.targetAngle = options.targetAngle;
     this.symmetryPeriod = options.symmetryStep ?? Math.PI * 2;
 
