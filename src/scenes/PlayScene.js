@@ -95,11 +95,11 @@ export class PlayScene {
     this._drawArenaBounds(ctx, layout.arena);
 
     if (this.symmetry) {
-      this.symmetry.render(ctx, this.player);
+      this.symmetry.render(ctx, this.player, context.assets);
     }
 
     if (this.player) {
-      this.player.render(ctx);
+      this.player.render(ctx, context.assets);
     }
 
     if (pointer.inside) {

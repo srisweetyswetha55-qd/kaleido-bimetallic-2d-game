@@ -232,17 +232,18 @@ export class SymmetrySystem {
    * Renders symmetry axes, harmonic beams, shards, proximity tether, and feedback notices.
    * @param {CanvasRenderingContext2D} ctx
    * @param {import('../entities/PlayerShard.js').PlayerShard} player
+   * @param {import('../assets/AssetManager.js').AssetManager} [assets]
    */
-  render(ctx, player) {
+  render(ctx, player, assets = null) {
     const { palette } = this.config;
 
     this._drawSymmetryAxes(ctx, palette);
     this._drawHarmonicBeams(ctx, palette);
-    this._drawSanctuaryCore(ctx, palette);
+    this._drawSanctuaryCore(ctx, palette, assets);
     this._drawPlayerTether(ctx, player, palette);
 
     for (const shard of this.shards) {
-      shard.render(ctx, palette);
+      shard.render(ctx, palette, assets);
     }
 
     this._drawHarmonyWave(ctx, palette);
@@ -349,7 +350,7 @@ export class SymmetrySystem {
     }
   }
 
-  _drawSanctuaryCore(ctx, palette) {
+  _drawSanctuaryCore(ctx, palette, assets = null) {
     const { x: cx, y: cy } = this.center;
     const alignedCount = this.shards.filter((s) => s.aligned).length;
     const ratio = this.shards.length > 0 ? alignedCount / this.shards.length : 0;
@@ -368,18 +369,23 @@ export class SymmetrySystem {
     ctx.arc(0, 0, auraR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating core prism
-    ctx.rotate(this.time * (0.4 + ratio * 0.9));
-    ctx.strokeStyle = ratio === 1 ? palette.amberBright : palette.roseGold;
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(-14, -14, 28, 28);
+    if (assets && assets.isReady('sprite.sanctuary.core')) {
+      assets.drawSprite(ctx, 'sprite.sanctuary.core', 0, 0, 56, 56, this.time * (0.4 + ratio * 0.9));
+    } else {
+      // Vector fallback prism
+      ctx.save();
+      ctx.rotate(this.time * (0.4 + ratio * 0.9));
+      ctx.strokeStyle = ratio === 1 ? palette.amberBright : palette.roseGold;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(-14, -14, 28, 28);
 
-    ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = palette.amethystBright;
-    ctx.strokeRect(-14, -14, 28, 28);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = palette.amethystBright;
+      ctx.strokeRect(-14, -14, 28, 28);
+      ctx.restore();
+    }
 
     // Alignment pips around the Sanctuary Core
-    ctx.rotate(-this.time * (0.4 + ratio * 0.9) - Math.PI / 4);
     for (let i = 0; i < this.shards.length; i += 1) {
       const a = (i / this.shards.length) * Math.PI * 2 - Math.PI / 2;
       const px = Math.cos(a) * 30;

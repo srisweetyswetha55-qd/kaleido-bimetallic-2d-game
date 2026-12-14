@@ -103,8 +103,11 @@ export class PlayerShard {
     return events;
   }
 
-  /** @param {CanvasRenderingContext2D} ctx */
-  render(ctx) {
+  /**
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {import('../assets/AssetManager.js').AssetManager} [assets]
+   */
+  render(ctx, assets = null) {
     const { palette, layout } = this.config;
 
     this._drawBoundaryFlashes(ctx, layout.arena, palette);
@@ -112,7 +115,7 @@ export class PlayerShard {
     this._drawTrail(ctx, palette);
     this._drawPulses(ctx, palette);
     this._drawRotationArc(ctx, palette);
-    this._drawShardBody(ctx, palette);
+    this._drawShardBody(ctx, palette, assets);
   }
 
   _updateMovement(dt, axis, hasKeyboardMove, pCfg) {
@@ -433,11 +436,12 @@ export class PlayerShard {
     ctx.restore();
   }
 
-  _drawShardBody(ctx, palette) {
+  _drawShardBody(ctx, palette, assets = null) {
     const r = this.config.player.radius;
     const isAmber = this.polarity === 'amber';
     const primary = isAmber ? palette.amber : palette.amethystBright;
     const secondary = isAmber ? palette.amberDark : palette.amethystDark;
+    const spriteKey = isAmber ? 'sprite.player.amber' : 'sprite.player.amethyst';
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -459,7 +463,14 @@ export class PlayerShard {
     ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Rotated bimetallic crystal shard
+    if (assets && assets.isReady(spriteKey)) {
+      const size = r * 2.55;
+      assets.drawSprite(ctx, spriteKey, 0, 0, size, size, this.angle);
+      ctx.restore();
+      return;
+    }
+
+    // Vector fallback when sprite asset is still loading
     ctx.rotate(this.angle);
 
     // Upper facet (active polarity) & lower facet (Dark Plum contrast)

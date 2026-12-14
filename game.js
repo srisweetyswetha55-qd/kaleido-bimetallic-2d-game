@@ -1,3 +1,5 @@
+import { ASSET_MANIFEST } from './src/assets/AssetManifest.js';
+import { AssetManager } from './src/assets/AssetManager.js';
 import { GAME_CONFIG } from './src/config.js';
 import { Engine } from './src/core/Engine.js';
 import { Input } from './src/core/Input.js';
@@ -11,7 +13,7 @@ import { MainMenuController } from './src/ui/MainMenuController.js';
 
 /**
  * Entry point for Kaleido Bimetallic.
- * Initializes core 2D systems, shared visual environment, Main Menu, and HUD.
+ * Initializes core 2D systems, asset preloading, visual environment, Main Menu, and HUD.
  */
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -21,9 +23,10 @@ function bootstrap() {
 
   const input = new Input(canvas, GAME_CONFIG);
   const settings = new SettingsStore();
+  const assets = new AssetManager(ASSET_MANIFEST);
   const environment = new VisualEnvironment(GAME_CONFIG);
   const hud = new HudController();
-  const context = { config: GAME_CONFIG, input, settings, environment, hud };
+  const context = { config: GAME_CONFIG, input, settings, assets, environment, hud };
 
   const scenes = new SceneManager(context);
   const engine = new Engine({ canvas, config: GAME_CONFIG, input, scenes });
@@ -50,6 +53,11 @@ function bootstrap() {
       }
     },
   });
+
+  assets.onProgress((report) => {
+    menuUI.updateAssetStatus(report);
+  });
+  assets.preloadAll();
 
   scenes.switchTo('menu');
   menuUI.showMenu();

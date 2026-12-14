@@ -23,10 +23,30 @@ export class MainMenuController {
     this.toggleClockwork = document.getElementById('setting-clockwork');
     this.toggleRipples = document.getElementById('setting-ripples');
     this.resetSettingsBtn = document.getElementById('btn-reset-settings');
+    this.assetStatusEl = document.getElementById('menu-asset-status');
 
     this.activeModal = null;
     this._bindEvents();
     this._syncSettingsUI();
+  }
+
+  /**
+   * Displays live asset preload progress or fallback status in the menu footer.
+   * @param {{ state: string, loaded: number, fallback: number, total: number, progress: number }} report
+   */
+  updateAssetStatus(report) {
+    if (!this.assetStatusEl || !report) return;
+
+    if (report.state === 'loading') {
+      const pct = Math.round(report.progress * 100);
+      this.assetStatusEl.textContent = `Loading Sprites ${pct}% (${report.completed}/${report.total})`;
+    } else if (report.state === 'degraded') {
+      this.assetStatusEl.textContent = `Sprites: ${report.loaded}/${report.total} (${report.fallback} Fallback)`;
+    } else if (report.state === 'ready') {
+      this.assetStatusEl.textContent = `Sprites Ready (${report.loaded}/${report.total})`;
+    } else {
+      this.assetStatusEl.textContent = 'Sprites Idle';
+    }
   }
 
   showMenu() {

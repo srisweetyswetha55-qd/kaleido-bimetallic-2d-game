@@ -133,12 +133,13 @@ export class GeometricShard {
   /**
    * @param {CanvasRenderingContext2D} ctx
    * @param {object} palette
+   * @param {import('../assets/AssetManager.js').AssetManager} [assets]
    */
-  render(ctx, palette) {
+  render(ctx, palette, assets = null) {
     this._drawTargetGhost(ctx, palette);
     this._drawAlignmentIndicator(ctx, palette);
     this._drawAlignBurst(ctx, palette);
-    this._drawShardShape(ctx, palette);
+    this._drawShardShape(ctx, palette, assets);
   }
 
   _drawTargetGhost(ctx, palette) {
@@ -250,7 +251,7 @@ export class GeometricShard {
     ctx.restore();
   }
 
-  _drawShardShape(ctx, palette) {
+  _drawShardShape(ctx, palette, assets = null) {
     const r = this.radius;
     const isAmber = this.polarity === 'amber';
     const lightTone = this.aligned
@@ -259,6 +260,7 @@ export class GeometricShard {
         ? palette.amber
         : palette.amethystBright;
     const darkTone = isAmber ? palette.amberDark : palette.amethystDark;
+    const spriteKey = `sprite.shard.${this.shape}`;
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -274,6 +276,13 @@ export class GeometricShard {
       ctx.beginPath();
       ctx.arc(0, 0, r * 1.95, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    if (assets && assets.isReady(spriteKey)) {
+      const size = r * 2.4;
+      assets.drawSprite(ctx, spriteKey, 0, 0, size, size, this.angle);
+      ctx.restore();
+      return;
     }
 
     ctx.rotate(this.angle);
