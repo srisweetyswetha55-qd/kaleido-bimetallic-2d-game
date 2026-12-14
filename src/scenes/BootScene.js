@@ -1,25 +1,26 @@
-import { FantasyBackground } from '../core/FantasyBackground.js';
+import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 
 /**
- * Initial stage scene showcasing the responsive dark fantasy 2D canvas setup.
+ * Initial stage scene presenting the layered dark fantasy visual environment
+ * in Royal Amethyst, Dark Plum, Amber, and Rose Gold.
  */
 export class BootScene {
   constructor() {
     this.angle = 0;
     this.fps = 0;
-    this.background = null;
+    this.environment = null;
   }
 
   enter(context) {
     this.angle = 0;
-    this.background = new FantasyBackground(context.config);
+    this.environment = new VisualEnvironment(context.config);
   }
 
   update(dt, _context, stats) {
-    this.angle += dt * 0.65;
+    this.angle += dt * 0.55;
     this.fps = stats ? stats.fps : 0;
-    if (this.background) {
-      this.background.update(dt);
+    if (this.environment) {
+      this.environment.update(dt);
     }
   }
 
@@ -27,82 +28,80 @@ export class BootScene {
     const { width, height, palette, title, version, layout } = context.config;
     const { pointer } = context.input;
 
-    if (this.background) {
-      this.background.render(ctx);
+    if (this.environment) {
+      this.environment.render(ctx);
     } else {
       ctx.fillStyle = palette.background;
       ctx.fillRect(0, 0, width, height);
     }
 
-    this._drawBimetallicEmblem(ctx, layout.center.x, layout.center.y - 24, palette);
+    this._drawBimetallicEmblem(ctx, layout.center.x, layout.center.y - 92, palette);
     this._drawOverlayText(ctx, width, height, palette, title, version, pointer, layout);
   }
 
   _drawBimetallicEmblem(ctx, cx, cy, palette) {
-    // Soft ambient forge/frost halo behind emblem
-    const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, 120);
-    halo.addColorStop(0, 'rgba(110, 196, 232, 0.14)');
-    halo.addColorStop(0.55, 'rgba(217, 119, 69, 0.08)');
-    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 120, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Outer copper arcs
+    // Outer Rose Gold bimetallic arcs
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = palette.copper;
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = palette.roseGold;
+    ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
 
     for (let i = 0; i < 4; i += 1) {
-      const start = (i * Math.PI) / 2 + 0.2;
-      const end = start + Math.PI / 2 - 0.4;
+      const start = (i * Math.PI) / 2 + 0.24;
+      const end = start + Math.PI / 2 - 0.48;
       ctx.beginPath();
-      ctx.arc(0, 0, 86, start, end);
+      ctx.arc(0, 0, 56, start, end);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Inner counter-rotating steel arcs
+    // Inner counter-rotating Amber arcs
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(-this.angle * 1.4);
-    ctx.strokeStyle = palette.steel;
-    ctx.lineWidth = 4;
+    ctx.rotate(-this.angle * 1.35);
+    ctx.strokeStyle = palette.amber;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
 
     for (let i = 0; i < 6; i += 1) {
-      const start = (i * Math.PI) / 3 + 0.14;
-      const end = start + Math.PI / 3 - 0.28;
+      const start = (i * Math.PI) / 3 + 0.16;
+      const end = start + Math.PI / 3 - 0.32;
       ctx.beginPath();
-      ctx.arc(0, 0, 58, start, end);
+      ctx.arc(0, 0, 36, start, end);
       ctx.stroke();
     }
     ctx.restore();
   }
 
   _drawOverlayText(ctx, width, height, palette, title, version, pointer, layout) {
+    const titleY = layout.center.y + 178;
+
+    ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
+    // Soft Dark Plum backing shadow for crisp title legibility over floor inlay
+    ctx.shadowColor = 'rgba(8, 3, 12, 0.9)';
+    ctx.shadowBlur = 14;
+
     ctx.fillStyle = palette.textPrimary;
     ctx.font = '700 34px system-ui, -apple-system, sans-serif';
-    ctx.fillText(title.toUpperCase(), layout.center.x, layout.center.y + 122);
+    ctx.fillText(title.toUpperCase(), layout.center.x, titleY);
 
-    ctx.fillStyle = palette.textMuted;
-    ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = palette.roseGoldLight;
+    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
     ctx.fillText(
-      `v${version}  •  Dark Fantasy 2D Stage Ready (${width}×${height})`,
+      `v${version}  •  Sanctuary Visual Environment (${width}×${height})`,
       layout.center.x,
-      layout.center.y + 158
+      titleY + 34
     );
+    ctx.restore();
 
-    // Corner telemetry inside safe-area bounds
-    const padX = layout.safeArea.x + 12;
-    const padY = layout.safeArea.y + 10;
+    // Telemetry inside top-left safe area
+    const padX = layout.safeArea.x + 16;
+    const padY = layout.safeArea.y + 12;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';

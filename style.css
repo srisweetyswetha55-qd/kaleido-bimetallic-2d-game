@@ -1,15 +1,16 @@
 :root {
-  --bg-abyss: #06070c;
-  --bg-obsidian: #0c0e18;
-  --bg-panel: #101321;
-  --metal-copper: #d97745;
-  --metal-bronze: #8a5638;
-  --metal-steel: #6ec4e8;
-  --arcane-mist: rgba(102, 82, 168, 0.14);
-  --border-alloy: #2c3446;
-  --border-inner: rgba(217, 119, 69, 0.18);
-  --text-primary: #e8edf5;
-  --text-muted: #93a1b8;
+  --bg-abyss: #08040c;
+  --bg-plum-deep: #110717;
+  --bg-plum-panel: #190b22;
+  --royal-amethyst: #7e3db3;
+  --amethyst-mist: rgba(126, 61, 179, 0.2);
+  --amber: #f59e0b;
+  --amber-glow: rgba(245, 158, 11, 0.14);
+  --rose-gold: #de9c9a;
+  --rose-gold-dim: rgba(222, 156, 154, 0.22);
+  --border-plum: #3b1c4d;
+  --text-primary: #f5ebe6;
+  --text-muted: #c4aab8;
   --shell-pad: clamp(8px, 2.2vmin, 24px);
 }
 
@@ -33,7 +34,7 @@ body {
   -webkit-user-select: none;
 }
 
-/* Single-screen centered layout with dark fantasy atmosphere */
+/* Single-screen centered layout with Dark Plum & Royal Amethyst atmosphere */
 .game-shell {
   position: relative;
   width: 100vw;
@@ -43,19 +44,19 @@ body {
   place-items: center;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 15%, var(--arcane-mist), transparent 55%),
-    radial-gradient(circle at 18% 82%, rgba(217, 119, 69, 0.11), transparent 46%),
-    radial-gradient(circle at 82% 22%, rgba(110, 196, 232, 0.09), transparent 46%),
-    radial-gradient(circle at 50% 50%, var(--bg-obsidian) 0%, var(--bg-abyss) 100%);
+    radial-gradient(ellipse at 50% 18%, var(--amethyst-mist), transparent 56%),
+    radial-gradient(circle at 20% 80%, var(--amber-glow), transparent 46%),
+    radial-gradient(circle at 82% 24%, rgba(222, 156, 154, 0.12), transparent 48%),
+    radial-gradient(circle at 50% 50%, var(--bg-plum-deep) 0%, var(--bg-abyss) 100%);
 }
 
-/* Subtle ambient vignette over the outer shell */
+/* Outer dark-plum shadow vignette */
 .game-shell::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at center, transparent 52%, rgba(2, 3, 6, 0.72) 100%);
+  background: radial-gradient(circle at center, transparent 48%, rgba(5, 2, 8, 0.78) 100%);
 }
 
 /* Responsive 16:9 stage centered across desktop, tablet, and mobile viewports */
@@ -67,15 +68,15 @@ body {
     calc((100dvh - 2 * var(--shell-pad)) * 16 / 9)
   );
   aspect-ratio: 16 / 9;
-  background-color: var(--bg-panel);
-  border: 1px solid var(--border-alloy);
+  background-color: var(--bg-plum-panel);
+  border: 1px solid var(--border-plum);
   border-radius: 10px;
   overflow: hidden;
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.8),
-    0 0 42px rgba(217, 119, 69, 0.07),
-    0 0 42px rgba(110, 196, 232, 0.06),
-    0 0 0 1px var(--border-inner) inset;
+    0 26px 70px rgba(4, 1, 8, 0.88),
+    0 0 46px rgba(126, 61, 179, 0.14),
+    0 0 40px rgba(245, 158, 11, 0.08),
+    0 0 0 1px var(--rose-gold-dim) inset;
 }
 
 #game-canvas {
@@ -86,15 +87,16 @@ body {
   cursor: crosshair;
 }
 
-/* Ornate bimetallic inner rim overlay */
+/* Ornate Rose Gold & Dark Plum inner bevel frame */
 .viewport-frame {
   position: absolute;
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
   box-shadow:
-    inset 0 0 28px rgba(4, 5, 10, 0.75),
-    inset 0 1px 0 rgba(232, 237, 245, 0.08);
+    inset 0 0 32px rgba(8, 3, 12, 0.8),
+    inset 0 1px 0 rgba(238, 192, 186, 0.14),
+    inset 0 -1px 0 rgba(245, 158, 11, 0.1);
 }
 
 .noscript-notice {

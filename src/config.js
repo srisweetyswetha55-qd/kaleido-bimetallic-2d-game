@@ -1,6 +1,6 @@
 /**
  * Central configuration for Kaleido Bimetallic.
- * All rendering and simulation coordinates target the logical 16:9 canvas space.
+ * Palette strictly uses Dark Plum, Royal Amethyst, Amber, and Rose Gold.
  */
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -8,7 +8,7 @@ const SAFE_MARGIN = 32;
 
 export const GAME_CONFIG = Object.freeze({
   title: 'Kaleido Bimetallic',
-  version: '0.2.0',
+  version: '0.3.0',
   width: LOGICAL_WIDTH,
   height: LOGICAL_HEIGHT,
   aspectRatio: LOGICAL_WIDTH / LOGICAL_HEIGHT,
@@ -27,23 +27,25 @@ export const GAME_CONFIG = Object.freeze({
     }),
   }),
   palette: Object.freeze({
-    background: '#080912',
-    skyTop: '#06070e',
-    skyMid: '#111526',
-    skyHorizon: '#181426',
-    citadelFar: '#0b0e19',
-    citadelNear: '#0f1321',
-    groundTop: '#0c0f1a',
-    groundBottom: '#05060b',
-    grid: 'rgba(147, 161, 184, 0.07)',
-    copper: '#d97745',
-    copperDim: 'rgba(217, 119, 69, 0.22)',
-    copperGlow: 'rgba(217, 119, 69, 0.34)',
-    steel: '#6ec4e8',
-    steelDim: 'rgba(110, 196, 232, 0.2)',
-    steelGlow: 'rgba(110, 196, 232, 0.32)',
-    arcaneMist: 'rgba(114, 88, 178, 0.16)',
-    textPrimary: '#e8edf5',
-    textMuted: '#93a1b8',
+    background: '#0b0510',
+    plumVoid: '#08030c',
+    plumDeep: '#12071a',
+    plumMid: '#1d0c28',
+    plumRich: '#2b123b',
+    plumStone: '#381a4b',
+    amethystDark: '#4d226e',
+    amethyst: '#7e3db3',
+    amethystBright: '#a562db',
+    amethystMist: 'rgba(126, 61, 179, 0.22)',
+    amberDark: '#92400e',
+    amber: '#f59e0b',
+    amberBright: '#fbbf24',
+    amberGlow: 'rgba(245, 158, 11, 0.28)',
+    roseGoldDark: '#854b54',
+    roseGold: '#de9c9a',
+    roseGoldLight: '#f3d0ca',
+    roseGoldGlow: 'rgba(222, 156, 154, 0.28)',
+    textPrimary: '#f5ebe6',
+    textMuted: '#c4aab8',
   }),
 });
