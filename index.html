@@ -18,8 +18,159 @@
       >
         Your browser does not support the HTML5 Canvas element.
       </canvas>
+
       <div class="viewport-frame" aria-hidden="true"></div>
+
+      <!-- Main Menu UI Overlay -->
+      <section id="menu-overlay" class="menu-overlay" aria-label="Main Menu">
+        <div class="menu-aura" aria-hidden="true"></div>
+
+        <div class="menu-card" id="menu-home">
+          <header class="menu-header">
+            <p class="menu-eyebrow">
+              <span class="ornament-diamond" aria-hidden="true"></span>
+              <span>Bimetallic Sanctuary</span>
+              <span class="ornament-diamond" aria-hidden="true"></span>
+            </p>
+            <h1 class="game-title">
+              <span class="title-kaleido">Kaleido</span>
+              <span class="title-bimetallic">Bimetallic</span>
+            </h1>
+            <p class="menu-subtitle">Stained-Glass Clockwork &amp; Dual-Alloy Trials</p>
+          </header>
+
+          <nav class="menu-actions" aria-label="Main Menu Navigation">
+            <button type="button" class="menu-btn menu-btn--primary" data-action="play">
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span class="btn-label">Play</span>
+              <span class="btn-tag">Enter Arena</span>
+            </button>
+
+            <button type="button" class="menu-btn" data-action="instructions">
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span class="btn-label">Instructions</span>
+              <span class="btn-tag">Codex</span>
+            </button>
+
+            <button type="button" class="menu-btn" data-action="settings">
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span class="btn-label">Settings</span>
+              <span class="btn-tag">Calibrate</span>
+            </button>
+          </nav>
+
+          <footer class="menu-footer">
+            <span class="version-badge">v0.4.0</span>
+            <span class="footer-divider" aria-hidden="true"></span>
+            <span class="footer-hint">Use Arrow Keys or Pointer</span>
+          </footer>
+        </div>
+
+        <!-- Instructions Modal -->
+        <div
+          id="panel-instructions"
+          class="menu-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="instructions-title"
+          hidden
+        >
+          <div class="modal-header">
+            <h2 id="instructions-title" class="modal-title">Sanctuary Codex</h2>
+            <button type="button" class="icon-close-btn" data-close-panel aria-label="Close Instructions">
+              &times;
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="codex-grid">
+              <article class="codex-item">
+                <h3>Dual-Alloy Resonance</h3>
+                <p>Channel <strong>Amber</strong> solar heat and <strong>Rose Gold</strong> reflection to harmonize with the cathedral clockwork.</p>
+              </article>
+              <article class="codex-item">
+                <h3>Movement &amp; Aim</h3>
+                <p>Navigate with <strong>WASD</strong> or <strong>Arrow Keys</strong>. Aim toward stained-glass focal points using your pointer.</p>
+              </article>
+              <article class="codex-item">
+                <h3>Precision Timing</h3>
+                <p>Watch the <strong>Royal Amethyst</strong> floor mandala and rose window cues to evade fractures and build multipliers.</p>
+              </article>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="menu-btn menu-btn--compact" data-close-panel>
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span class="btn-label">Back to Menu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div
+          id="panel-settings"
+          class="menu-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-title"
+          hidden
+        >
+          <div class="modal-header">
+            <h2 id="settings-title" class="modal-title">Sanctuary Settings</h2>
+            <button type="button" class="icon-close-btn" data-close-panel aria-label="Close Settings">
+              &times;
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="settings-list">
+              <label class="setting-row">
+                <span class="setting-info">
+                  <strong>Ambient Lighting &amp; Motes</strong>
+                  <small>Volumetric stained-glass shafts and floating dust motes</small>
+                </span>
+                <input type="checkbox" id="setting-ambient-fx" class="toggle-input" checked />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+
+              <label class="setting-row">
+                <span class="setting-info">
+                  <strong>Clockwork Motion</strong>
+                  <small>Animate background gears and counterweight pendulums</small>
+                </span>
+                <input type="checkbox" id="setting-clockwork" class="toggle-input" checked />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+
+              <label class="setting-row">
+                <span class="setting-info">
+                  <strong>Menu Click Ripples</strong>
+                  <small>Rose Gold click shockwaves and canvas pulse effects</small>
+                </span>
+                <input type="checkbox" id="setting-ripples" class="toggle-input" checked />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer modal-footer--split">
+            <button type="button" class="menu-btn menu-btn--compact menu-btn--ghost" id="btn-reset-settings">
+              <span class="btn-label">Reset Defaults</span>
+            </button>
+            <button type="button" class="menu-btn menu-btn--compact" data-close-panel>
+              <span class="btn-glyph" aria-hidden="true"></span>
+              <span class="btn-label">Done</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal In-Game Top Corner Return Trigger -->
+      <div id="hud-overlay" class="hud-overlay" hidden>
+        <button type="button" id="btn-return-menu" class="hud-pill-btn">
+          <span class="btn-glyph" aria-hidden="true"></span>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
+
     <noscript>
       <p class="noscript-notice">JavaScript is required to run Kaleido Bimetallic.</p>
     </noscript>

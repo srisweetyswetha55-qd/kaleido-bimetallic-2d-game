@@ -2,11 +2,15 @@ import { GAME_CONFIG } from './src/config.js';
 import { Engine } from './src/core/Engine.js';
 import { Input } from './src/core/Input.js';
 import { SceneManager } from './src/core/SceneManager.js';
-import { BootScene } from './src/scenes/BootScene.js';
+import { SettingsStore } from './src/core/SettingsStore.js';
+import { VisualEnvironment } from './src/environment/VisualEnvironment.js';
+import { MenuScene } from './src/scenes/MenuScene.js';
+import { PlayScene } from './src/scenes/PlayScene.js';
+import { MainMenuController } from './src/ui/MainMenuController.js';
 
 /**
  * Entry point for Kaleido Bimetallic.
- * Initializes core 2D engine systems and boots the starter scene.
+ * Initializes core 2D systems, shared visual environment, and the Main Menu UI.
  */
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -15,12 +19,38 @@ function bootstrap() {
   }
 
   const input = new Input(canvas, GAME_CONFIG);
-  const scenes = new SceneManager({ config: GAME_CONFIG, input });
+  const settings = new SettingsStore();
+  const environment = new VisualEnvironment(GAME_CONFIG);
+  const context = { config: GAME_CONFIG, input, settings, environment };
+
+  const scenes = new SceneManager(context);
   const engine = new Engine({ canvas, config: GAME_CONFIG, input, scenes });
 
-  scenes.register('boot', () => new BootScene());
-  scenes.switchTo('boot');
+  const menuScene = new MenuScene();
+  const playScene = new PlayScene();
 
+  scenes.register('menu', menuScene);
+  scenes.register('play', playScene);
+
+  const menuUI = new MainMenuController({
+    settings,
+    onPlay: () => {
+      menuUI.hideMenu();
+      scenes.switchTo('play');
+    },
+    onReturnMenu: () => {
+      scenes.switchTo('menu');
+      menuUI.showMenu();
+    },
+    onPulse: (kind) => {
+      if (scenes.currentName === 'menu') {
+        menuScene.triggerPulse(kind);
+      }
+    },
+  });
+
+  scenes.switchTo('menu');
+  menuUI.showMenu();
   engine.start();
 }
 

@@ -33,23 +33,41 @@ export class VisualEnvironment {
     });
   }
 
-  /** @param {number} dt */
-  update(dt) {
+  /**
+   * @param {number} dt
+   * @param {{ clockworkMotion?: boolean, ambientFx?: boolean }} [options]
+   */
+  update(dt, options = {}) {
+    const { clockworkMotion = true, ambientFx = true } = options;
     this.time += dt;
-    this.clockwork.update(dt);
-    this.lighting.update(dt);
+
+    if (clockworkMotion) {
+      this.clockwork.update(dt);
+    }
+    if (ambientFx) {
+      this.lighting.update(dt);
+    }
   }
 
-  /** @param {CanvasRenderingContext2D} ctx */
-  render(ctx) {
+  /**
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {{ ambientFx?: boolean }} [options]
+   */
+  render(ctx, options = {}) {
     const { width, height } = this.config;
+    const { ambientFx = true } = options;
 
     ctx.drawImage(this.backLayer, 0, 0, width, height);
     this.clockwork.render(ctx);
     ctx.drawImage(this.architectureLayer, 0, 0, width, height);
 
-    this.stainedGlass.renderLuminance(ctx, this.time);
-    this.lighting.render(ctx);
+    if (ambientFx) {
+      this.stainedGlass.renderLuminance(ctx, this.time);
+      this.lighting.render(ctx);
+    } else {
+      this.lighting._drawDepthVignette(ctx);
+    }
+
     this._drawSafeStageFrame(ctx);
   }
 

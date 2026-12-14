@@ -77,7 +77,9 @@ export class Input {
   }
 
   _handleKeyDown(event) {
-    if (PREVENTED_KEYS.has(event.code)) {
+    const tag = event.target && event.target.tagName;
+    const isInteractive = tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (!isInteractive && PREVENTED_KEYS.has(event.code)) {
       event.preventDefault();
     }
     if (!this.keysDown.has(event.code)) {
