@@ -2,7 +2,7 @@
  * Computes a 2D circular-arc centerline and dual-layer strip geometry
  * for a bimetallic strip of length L bending by total angle theta.
  */
-function sampleBimetallicArc(anchorX, anchorY, baseAngle, length, bendAngle, segments = 16) {
+export function sampleBimetallicArc(anchorX, anchorY, baseAngle, length, bendAngle, segments = 16) {
   const points = [];
   const nearZero = Math.abs(bendAngle) < 0.0005;
 
@@ -66,6 +66,7 @@ class BimetallicActuator {
     this.baseAngle = options.baseAngle;
     this.length = options.length;
     this.targetTemp = options.targetTemp;
+    this.targetTierId = options.targetTierId || 'harmonic';
     this.shard = options.shard;
     this.physics = options.physics;
 
@@ -209,7 +210,12 @@ export class BimetallicSystem {
       }
 
       const baseAngle = Math.atan2(shard.y - anchorY, shard.x - anchorX);
-      const targetTemp = i % 2 === 0 ? 58 : 22;
+      const presets = [
+        { temp: 62, tierId: 'harmonic' },
+        { temp: 14, tierId: 'cryo' },
+        { temp: 82, tierId: 'surge' },
+      ];
+      const preset = presets[i % presets.length];
 
       this.actuators.push(
         new BimetallicActuator({
@@ -218,7 +224,8 @@ export class BimetallicSystem {
           anchorY,
           baseAngle,
           length: 78,
-          targetTemp,
+          targetTemp: preset.temp,
+          targetTierId: preset.tierId,
           shard,
           physics,
         })

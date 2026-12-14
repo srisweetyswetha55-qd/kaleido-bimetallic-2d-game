@@ -1,13 +1,14 @@
 import { PlayerShard } from '../entities/PlayerShard.js';
 import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
+import { CircuitLatchSystem } from '../gameplay/CircuitLatchSystem.js';
 import { HeatThresholdSystem } from '../gameplay/HeatThresholdSystem.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
- * Integrates PlayerShard controls, SymmetrySystem alignment, BimetallicSystem
- * thermal-bend mechanics, HeatThresholdSystem, and real-time HUD telemetry.
+ * Integrates PlayerShard controls, SymmetrySystem alignment, BimetallicSystem,
+ * HeatThresholdSystem, CircuitLatchSystem, and real-time HUD telemetry.
  */
 export class PlayScene {
   constructor() {
@@ -17,6 +18,7 @@ export class PlayScene {
     this.symmetry = null;
     this.bimetallic = null;
     this.heatSystem = null;
+    this.circuitSystem = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -29,6 +31,8 @@ export class PlayScene {
     this.bimetallic = new BimetallicSystem(context.config);
     this.bimetallic.syncWithShards(this.symmetry.shards);
     this.heatSystem = new HeatThresholdSystem(context.config, this.hudState.heat);
+    this.circuitSystem = new CircuitLatchSystem(context.config);
+    this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
 
     if (context.input) {
       context.input.reset();
@@ -73,7 +77,6 @@ export class PlayScene {
       this.hudState.score += symResult.scoreDelta;
       this.hudState.stability = Math.min(100, this.hudState.stability + symResult.stabilityDelta);
       this.hudState.level = this.symmetry.level;
-      this.hudState.objective = `Align the Bimetallic Prisms (${symResult.alignedCount}/${symResult.totalCount})`;
 
       // Gentle ambient thermal drift toward reference temperature when not manually calibrating
       const manualAdjusting = context.input.isKeyDown('KeyZ') || context.input.isKeyDown('KeyX');
@@ -94,8 +97,9 @@ export class PlayScene {
         this.hudState.score += bimResult.scoreBonus;
       }
 
+      let heatResult = null;
       if (this.heatSystem) {
-        const heatResult = this.heatSystem.update(dt, this.hudState.heat);
+        heatResult = this.heatSystem.update(dt, this.hudState.heat);
         this.hudState.heat = heatResult.temperature;
         this.hudState.heatTierId = heatResult.tierId;
         this.hudState.heatTierLabel = heatResult.tierLabel;
@@ -105,6 +109,27 @@ export class PlayScene {
           Math.max(0, this.hudState.stability + heatResult.stabilityDelta)
         );
       }
+
+      let latchSummary = '';
+      if (this.circuitSystem && this.bimetallic) {
+        const circuitRes = this.circuitSystem.update(
+          dt,
+          context.input,
+          this.player,
+          this.bimetallic.actuators,
+          heatResult
+        );
+        this.hudState.score += circuitRes.scoreDelta;
+        this.hudState.stability = Math.min(
+          100,
+          Math.max(0, this.hudState.stability + circuitRes.stabilityDelta)
+        );
+        latchSummary = circuitRes.failedCount > 0
+          ? ` • Circuit Fault!`
+          : ` • Latches (${circuitRes.latchedCount}/${circuitRes.totalCount})`;
+      }
+
+      this.hudState.objective = `Prisms (${symResult.alignedCount}/${symResult.totalCount})${latchSummary}`;
     }
 
     if (context.hud) {
@@ -133,6 +158,10 @@ export class PlayScene {
       this.heatSystem.render(ctx);
     }
 
+    if (this.circuitSystem) {
+      this.circuitSystem.render(ctx);
+    }
+
     if (this.bimetallic) {
       this.bimetallic.render(ctx);
     }
@@ -155,7 +184,7 @@ export class PlayScene {
   _createInitialHudState() {
     return {
       level: 1,
-      objective: 'Align the Bimetallic Prisms (0/3)',
+      objective: 'Prisms (0/3) • Latches (0/3)',
       elapsedSeconds: 0,
       score: 0,
       heat: 32,
