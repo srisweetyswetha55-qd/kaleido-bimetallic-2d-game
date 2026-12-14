@@ -1,3 +1,4 @@
+import { CollisionSystem } from '../physics/CollisionSystem.js';
 import { sampleBimetallicArc } from './BimetallicSystem.js';
 
 /**
@@ -133,14 +134,26 @@ export class CircuitLatchSystem {
       latch.activationBurst = Math.max(0, latch.activationBurst - dt * 1.7);
       latch.pulseOffset = (latch.pulseOffset + dt * (latch.state === 'latched' ? 1.4 : 0.7)) % 1;
 
-      // 2D Circle-Circle collision checks: bimetallic tip -> socket, player -> socket
-      const tipDist = Math.hypot(act.tipX - latch.socketX, act.tipY - latch.socketY);
-      const tipColliding = tipDist <= latch.socketRadius + 7;
+      // 2D Circle-Circle collision checks using broad-phase + squared-distance math
+      const tipColliding = CollisionSystem.testCircleCircleSq(
+        act.tipX,
+        act.tipY,
+        7,
+        latch.socketX,
+        latch.socketY,
+        latch.socketRadius
+      );
 
-      const playerDist = player
-        ? Math.hypot(player.x - latch.socketX, player.y - latch.socketY)
-        : Infinity;
-      const playerColliding = playerDist <= (this.config.player.radius + latch.socketRadius);
+      const playerColliding = player
+        ? CollisionSystem.testCircleCircleSq(
+            player.x,
+            player.y,
+            this.config.player.radius,
+            latch.socketX,
+            latch.socketY,
+            latch.socketRadius
+          )
+        : false;
 
       // Exact heat threshold membership for this actuator's local temperature
       const temp = act.temperature;

@@ -6,11 +6,13 @@ import { CircuitLatchSystem } from '../gameplay/CircuitLatchSystem.js';
 import { HeatThresholdSystem } from '../gameplay/HeatThresholdSystem.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 import { TiltingBeamSystem } from '../gameplay/TiltingBeamSystem.js';
+import { CollisionSystem } from '../physics/CollisionSystem.js';
 
 /**
  * Active Sanctuary stage scene entered when clicking Play from the Main Menu.
  * Integrates PlayerShard controls, SymmetrySystem, BimetallicSystem,
- * HeatThresholdSystem, CircuitLatchSystem, TiltingBeamSystem, CrystalPayload, and HUD.
+ * HeatThresholdSystem, CircuitLatchSystem, TiltingBeamSystem, CrystalPayload,
+ * CollisionSystem, and real-time HUD telemetry.
  */
 export class PlayScene {
   constructor() {
@@ -23,6 +25,7 @@ export class PlayScene {
     this.circuitSystem = null;
     this.beam = null;
     this.payload = null;
+    this.collisions = null;
     this.hudState = this._createInitialHudState();
   }
 
@@ -39,6 +42,7 @@ export class PlayScene {
     this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
     this.beam = new TiltingBeamSystem(context.config);
     this.payload = new CrystalPayload(context.config);
+    this.collisions = new CollisionSystem(context.config);
 
     if (context.input) {
       context.input.reset();
@@ -165,6 +169,17 @@ export class PlayScene {
         this.hudState.stability = payloadRes.stability;
       }
 
+      // Unified collision detection & solid-structure separation
+      if (this.collisions) {
+        this.collisions.update(dt, {
+          player: this.player,
+          shards: this.symmetry.shards,
+          actuators: this.bimetallic ? this.bimetallic.actuators : [],
+          beam: this.beam,
+          payload: this.payload,
+        });
+      }
+
       this.hudState.objective = `Prisms (${symResult.alignedCount}/${symResult.totalCount})${latchSummary}`;
     }
 
@@ -216,6 +231,10 @@ export class PlayScene {
 
     if (this.player) {
       this.player.render(ctx, context.assets);
+    }
+
+    if (this.collisions) {
+      this.collisions.render(ctx);
     }
 
     if (pointer.inside) {

@@ -253,8 +253,12 @@ export class SymmetrySystem {
   _findHoveredShard(pointer) {
     if (!pointer.inside) return null;
     for (const shard of this.shards) {
-      const dist = Math.hypot(pointer.x - shard.x, pointer.y - shard.y);
-      if (dist <= shard.radius + 18) {
+      const hitR = shard.radius + 18;
+      const dx = pointer.x - shard.x;
+      if (dx > hitR || dx < -hitR) continue;
+      const dy = pointer.y - shard.y;
+      if (dy > hitR || dy < -hitR) continue;
+      if (dx * dx + dy * dy <= hitR * hitR) {
         return shard;
       }
     }
@@ -265,12 +269,16 @@ export class SymmetrySystem {
     if (!player) return null;
     const maxDist = 114;
     let closest = null;
-    let bestDist = maxDist;
+    let bestDistSq = maxDist * maxDist;
 
     for (const shard of this.shards) {
-      const dist = Math.hypot(player.x - shard.x, player.y - shard.y);
-      if (dist <= bestDist) {
-        bestDist = dist;
+      const dx = player.x - shard.x;
+      if (dx > maxDist || dx < -maxDist) continue;
+      const dy = player.y - shard.y;
+      if (dy > maxDist || dy < -maxDist) continue;
+      const distSq = dx * dx + dy * dy;
+      if (distSq <= bestDistSq) {
+        bestDistSq = distSq;
         closest = shard;
       }
     }
