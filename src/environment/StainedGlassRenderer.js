@@ -12,6 +12,7 @@ export class StainedGlassRenderer {
     this._dualRingCache = null;
     this._fractureVeinsCache = null;
     this._fractureRingCache = null;
+    this._labyrinthCache = null;
   }
 
   /**
@@ -118,6 +119,63 @@ export class StainedGlassRenderer {
     const half = this._fractureRingCache.width / 2;
     ctx.drawImage(this._fractureRingCache, -half, -half);
     ctx.restore();
+  }
+
+  /**
+   * Mechanical Labyrinth floor tracery & gear-track blueprint overlay for Level 4+ (offscreen-cached).
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderLabyrinthOverlay(ctx) {
+    if (!this._labyrinthCache) {
+      this._buildLabyrinthCache();
+    }
+    ctx.drawImage(this._labyrinthCache, 0, 0);
+  }
+
+  _buildLabyrinthCache() {
+    const { width, height, layout, palette } = this.config;
+    const { arena, center } = layout;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const lCtx = canvas.getContext('2d');
+    if (lCtx) {
+      lCtx.save();
+      // Concentric mechanical gear-track rings across the labyrinth floor
+      lCtx.strokeStyle = 'rgba(222, 156, 154, 0.14)';
+      lCtx.lineWidth = 1.25;
+      lCtx.setLineDash([10, 8]);
+      for (const [rx, ry] of [[180, 110], [320, 190], [450, 238]]) {
+        lCtx.beginPath();
+        lCtx.ellipse(center.x, center.y - 4, rx, ry, 0, 0, Math.PI * 2);
+        lCtx.stroke();
+      }
+      lCtx.setLineDash([]);
+
+      // Etched Dark Plum & Amber mechanical circuit conduit grid inside corridors
+      lCtx.strokeStyle = 'rgba(245, 158, 11, 0.12)';
+      lCtx.lineWidth = 2;
+      const corridorY = [arena.top + 88, arena.bottom - 88];
+      for (const cy of corridorY) {
+        lCtx.beginPath();
+        lCtx.moveTo(arena.left + 120, cy);
+        lCtx.lineTo(arena.right - 120, cy);
+        lCtx.stroke();
+      }
+
+      // Corner brass rivet plates
+      lCtx.fillStyle = palette.roseGoldGlow;
+      for (const cx of [arena.left + 120, arena.right - 120]) {
+        for (const cy of corridorY) {
+          lCtx.beginPath();
+          lCtx.arc(cx, cy, 4, 0, Math.PI * 2);
+          lCtx.fill();
+        }
+      }
+      lCtx.restore();
+    }
+    this._labyrinthCache = canvas;
   }
 
   _buildFracturedVaultCaches() {

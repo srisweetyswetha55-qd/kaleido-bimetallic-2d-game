@@ -196,7 +196,13 @@ export class BimetallicSystem {
    * @param {Array<{ temp: number, tierId: string }>|null} [customPresets=null]
    * @param {number|null} [contactWindowOverride=null]
    */
-  syncWithShards(shards, maxActuators = 4, customPresets = null, contactWindowOverride = null) {
+  syncWithShards(
+    shards,
+    maxActuators = 4,
+    customPresets = null,
+    contactWindowOverride = null,
+    advancedBending = false
+  ) {
     const activeCount = Math.min(shards.length, Math.max(1, maxActuators));
     const presets = customPresets || [
       { temp: 62, tierId: 'harmonic' },
@@ -205,8 +211,9 @@ export class BimetallicSystem {
     ];
     const presetSig = presets.map((p) => `${p.temp}:${p.tierId}`).join(',');
     const win = contactWindowOverride ?? this.config.bimetallic.contactWindow;
+    const advFlag = advancedBending ? 1 : 0;
 
-    const signature = `${activeCount}:${win}:${presetSig}:${shards.length}:${shards
+    const signature = `${activeCount}:${win}:${advFlag}:${presetSig}:${shards.length}:${shards
       .map((s) => `${Math.round(s.x)},${Math.round(s.y)}`)
       .join('|')}`;
     if (signature === this.lastShardSignature) return;
@@ -216,7 +223,9 @@ export class BimetallicSystem {
     const physics = {
       ...this.config.bimetallic,
       contactWindow: win,
+      maxBendRad: advancedBending ? 1.22 : this.config.bimetallic.maxBendRad,
     };
+    const stripLen = advancedBending ? 84 : 78;
     this.actuators = [];
 
     for (let i = 0; i < activeCount; i += 1) {
@@ -243,7 +252,7 @@ export class BimetallicSystem {
           anchorX,
           anchorY,
           baseAngle,
-          length: 78,
+          length: stripLen,
           targetTemp: preset.temp,
           targetTierId: preset.tierId,
           shard,
@@ -255,13 +264,6 @@ export class BimetallicSystem {
 
   /**
    * Updates temperature, mechanical bending physics, linkage animations, and shard couplings.
-   * @param {number} dt
-   * @param {import('../core/Input.js').Input} input
-   * @param {import('../entities/PlayerShard.js').PlayerShard} player
-   * @param {Array<import('../entities/GeometricShard.js').GeometricShard>} shards
-   * @param {number} externalHeat
-   * @param {{ maxActuators?: number, presets?: Array<object>, contactWindow?: number, splitLanes?: boolean }} [options]
-   * @returns {{ heatOutput: number, scoreBonus: number }}
    */
   update(dt, input, player, shards, externalHeat, options = {}) {
     const {
@@ -269,10 +271,11 @@ export class BimetallicSystem {
       presets = null,
       contactWindow = null,
       splitLanes = false,
+      advancedBending = false,
     } = typeof options === 'number' ? { maxActuators: options } : options;
 
     this.time += dt;
-    this.syncWithShards(shards, maxActuators, presets, contactWindow);
+    this.syncWithShards(shards, maxActuators, presets, contactWindow, advancedBending);
 
     const p = this.config.bimetallic;
     const centerX = this.config.layout.center.x;
@@ -290,12 +293,23 @@ export class BimetallicSystem {
     this.globalTemp = Math.max(0, Math.min(100, externalHeat + heatDelta));
 
     let scoreBonus = 0;
-    for (const act of this.actuators) {
+    for (let i = 0; i < this.actuators.length; i += 1) {
+      const act = this.actuators[i];
       // Split-lane ambient thermal current: Left cools gently, Right warms gently
       const laneDrift = splitLanes
         ? (act.anchorX < centerX ? -10 : 10)
         : 0;
-      const res = act.update(dt, this.globalTemp + laneDrift, player);
+
+      // Coupled thermal bleed & harmonic flex ripple in advanced bending mode (Level 4+)
+      let coupledBleed = 0;
+      if (advancedBending && this.actuators.length > 1) {
+        const neighbor = this.actuators[(i + 1) % this.actuators.length];
+        coupledBleed =
+          (neighbor.temperature - p.referenceTemp) * 0.12 +
+          Math.sin(this.time * 2.6 + act.id) * 2.2;
+      }
+
+      const res = act.update(dt, this.globalTemp + laneDrift + coupledBleed, player);
 
       if (res.engagedNow) {
         scoreBonus += 75;

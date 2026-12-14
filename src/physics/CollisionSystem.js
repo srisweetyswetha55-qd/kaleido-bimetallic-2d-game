@@ -79,12 +79,14 @@ export class CollisionSystem {
       shards = [],
       actuators = [],
       barriers = [],
+      obstacles = [],
       beam = null,
       payload = null,
     } = entities;
     const summary = {
       boundaryHits: 0,
       solidHits: 0,
+      obstacleHits: 0,
       crystalBeamTouching: false,
       interactingShard: null,
     };
@@ -178,6 +180,20 @@ export class CollisionSystem {
             this._clearBlockedTarget(player, targetClosest.x, targetClosest.y, playerR + b.halfWidth);
           }
           this._spawnContactEffect(hit.cx, hit.cy, 'amethyst');
+        }
+      }
+
+      // 3c. Moving Mechanical Labyrinth Obstacles (elastic knockback)
+      for (let i = 0; i < obstacles.length; i += 1) {
+        const obs = obstacles[i];
+        const hit = this._resolveCircleStatic(player, playerR, obs.x, obs.y, obs.radius + 2, 0.65);
+        if (hit) {
+          summary.solidHits += 1;
+          summary.obstacleHits += 1;
+          player.vx += hit.nx * 145 + obs.vx * 0.35;
+          player.vy += hit.ny * 145 + obs.vy * 0.35;
+          player.moveTarget = null;
+          this._spawnContactEffect(hit.cx, hit.cy, 'amber');
         }
       }
 

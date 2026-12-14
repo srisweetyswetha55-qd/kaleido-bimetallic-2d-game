@@ -3,12 +3,13 @@
  * - Level 1: Tutorial Vault
  * - Level 2: Dual Target Vault
  * - Level 3: Fractured Symmetry
+ * - Level 4: Bimetallic Labyrinth
  * Evaluates all level completion conditions and drives guided objectives.
  */
 export class LevelManager {
   constructor() {
     this.currentLevel = 1;
-    this.maxCampaignLevel = 3;
+    this.maxCampaignLevel = 4;
     this.completed = false;
     this.completionTimer = 0;
   }
@@ -30,6 +31,8 @@ export class LevelManager {
         shardStepAngle: Math.PI / 4,
         latchCount: 1,
         splitLanes: false,
+        hasLabyrinth: false,
+        advancedBending: false,
         latchDuration: 0,
         contactWindow: 9,
         ambientDriftRate: 0.32,
@@ -54,6 +57,8 @@ export class LevelManager {
         shardStepAngle: Math.PI / 4,
         latchCount: 2,
         splitLanes: true,
+        hasLabyrinth: false,
+        advancedBending: false,
         latchDuration: 16,
         contactWindow: 6,
         ambientDriftRate: 0.52,
@@ -69,30 +74,63 @@ export class LevelManager {
       };
     }
 
+    if (level === 3) {
+      return {
+        level: 3,
+        name: 'Fractured Symmetry',
+        subtitle: 'Tri-Threshold Shard Nexus',
+        completionMessage:
+          'Fractured Symmetry restored! Descend into the Bimetallic Labyrinth for the final mechanical trial.',
+        axisCount: 3,
+        shardCount: 6,
+        shardStepAngle: Math.PI / 6,
+        latchCount: 3,
+        splitLanes: true,
+        hasLabyrinth: false,
+        advancedBending: false,
+        latchDuration: 13,
+        contactWindow: 5,
+        ambientDriftRate: 0.65,
+        beamTorqueScale: 1.45,
+        minStabilityRequired: 60,
+        latchPresets: [
+          { temp: 14, tierId: 'cryo' },
+          { temp: 82, tierId: 'surge' },
+          { temp: 62, tierId: 'harmonic' },
+        ],
+        isTutorial: false,
+        isFinalLevel: false,
+        completionBonus: 1800,
+      };
+    }
+
     return {
       level,
-      name: level === 3 ? 'Fractured Symmetry' : `Fractured Sanctum ${level}`,
-      subtitle: 'Tri-Threshold Shard Nexus',
+      name: level === 4 ? 'Bimetallic Labyrinth' : `Clockwork Labyrinth ${level}`,
+      subtitle: 'Coupled Thermal & Mechanical Gauntlet',
       completionMessage:
-        'Fractured Symmetry restored! You unified all six precision prisms, three timed thermal latches, and the Heart Crystal.',
-      axisCount: 3,
+        'Bimetallic Labyrinth conquered! You mastered moving clockwork hazards, coupled thermal bending, and crystal balance.',
+      axisCount: 4,
       shardCount: 6,
-      shardStepAngle: Math.PI / 6, // Complex 30-degree precision steps
-      latchCount: 3,
+      shardStepAngle: Math.PI / 6,
+      latchCount: 4,
       splitLanes: true,
-      latchDuration: Math.max(10, 16 - level), // 13s on Level 3
-      contactWindow: 5, // Tighter 5-degree threshold window
-      ambientDriftRate: 0.65,
-      beamTorqueScale: 1.45,
-      minStabilityRequired: 60,
+      hasLabyrinth: true,
+      advancedBending: true,
+      latchDuration: Math.max(11, 18 - level), // 14s on Level 4
+      contactWindow: 4.5, // High-precision thermal window
+      ambientDriftRate: 0.72,
+      beamTorqueScale: 1.65,
+      minStabilityRequired: 70,
       latchPresets: [
         { temp: 14, tierId: 'cryo' },
         { temp: 82, tierId: 'surge' },
+        { temp: 14, tierId: 'cryo' },
         { temp: 62, tierId: 'harmonic' },
       ],
       isTutorial: false,
       isFinalLevel: level >= this.maxCampaignLevel,
-      completionBonus: 1800 + (level - 3) * 450,
+      completionBonus: 2500 + (level - 4) * 500,
     };
   }
 
@@ -105,17 +143,6 @@ export class LevelManager {
 
   /**
    * Evaluates whether all completion requirements for the active level are satisfied.
-   * @param {number} dt
-   * @param {{
-   *   alignedCount: number,
-   *   totalShards: number,
-   *   latchedCount: number,
-   *   totalLatches: number,
-   *   isCrystalBalanced: boolean,
-   *   isCrystalFractured: boolean,
-   *   stability?: number,
-   *   heatTierId: string
-   * }} state
    */
   evaluate(dt, state) {
     const spec = this.getLevelSpec(this.currentLevel);
@@ -168,7 +195,7 @@ export class LevelManager {
           active: shardsDone && latchesDone && !crystalDone,
         },
       ];
-    } else {
+    } else if (spec.level === 3) {
       steps = [
         {
           id: 'shards',
@@ -185,6 +212,27 @@ export class LevelManager {
         {
           id: 'balance',
           label: `Balance Heart Crystal at ≥${spec.minStabilityRequired}% Stability under high torque`,
+          done: crystalDone,
+          active: shardsDone && latchesDone && !crystalDone,
+        },
+      ];
+    } else {
+      steps = [
+        {
+          id: 'shards',
+          label: `Labyrinth Prisms (${state.alignedCount}/${state.totalShards}) — Alternating 30° symmetry`,
+          done: shardsDone,
+          active: !shardsDone,
+        },
+        {
+          id: 'latch',
+          label: `4 Heat-Sensitive Circuits (${state.latchedCount}/${state.totalLatches}, ${spec.latchDuration}s) — Coupled strips`,
+          done: latchesDone,
+          active: shardsDone && !latchesDone,
+        },
+        {
+          id: 'balance',
+          label: `Evade Clockwork Gears & hold ≥${spec.minStabilityRequired}% Balanced Crystal`,
           done: crystalDone,
           active: shardsDone && latchesDone && !crystalDone,
         },

@@ -5,6 +5,7 @@ import { VisualEnvironment } from '../environment/VisualEnvironment.js';
 import { BimetallicSystem } from '../gameplay/BimetallicSystem.js';
 import { CircuitLatchSystem } from '../gameplay/CircuitLatchSystem.js';
 import { HeatThresholdSystem } from '../gameplay/HeatThresholdSystem.js';
+import { LabyrinthObstacles } from '../gameplay/LabyrinthObstacles.js';
 import { LevelManager } from '../gameplay/LevelManager.js';
 import { SymmetrySystem } from '../gameplay/SymmetrySystem.js';
 import { TiltingBeamSystem } from '../gameplay/TiltingBeamSystem.js';
@@ -28,6 +29,7 @@ export class PlayScene {
     this.beam = null;
     this.payload = null;
     this.collisions = null;
+    this.obstacles = null;
     this.ambientCrystalTimer = 0;
     this.barriers = [];
     this.hudState = this._createInitialHudState();
@@ -47,6 +49,7 @@ export class PlayScene {
     this.beam = new TiltingBeamSystem(context.config);
     this.payload = new CrystalPayload(context.config);
     this.collisions = new CollisionSystem(context.config);
+    this.obstacles = new LabyrinthObstacles(context.config);
 
     this.hudState = this._createInitialHudState();
     this._setupLevel(1, context);
@@ -155,15 +158,32 @@ export class PlayScene {
       this.symmetry.shards,
       spec.latchCount,
       spec.latchPresets,
-      spec.contactWindow
+      spec.contactWindow,
+      spec.advancedBending
     );
     this.circuitSystem.syncWithActuators(this.bimetallic.actuators);
     this.beam.reset();
     this.payload.reset();
+    if (this.obstacles) {
+      this.obstacles.configure(Boolean(spec.hasLabyrinth));
+    }
 
-    // Reset player to clear starting lane position
+    // Build split-lane & labyrinth barriers cleanly clear of shards, sockets, and tracks
     const { arena, center } = context.config.layout;
-    if (spec.splitLanes) {
+    if (spec.hasLabyrinth) {
+      this.barriers = [
+        { x1: center.x, y1: arena.top + 8, x2: center.x, y2: 248, halfWidth: 10 },
+        { x1: center.x, y1: 482, x2: center.x, y2: arena.bottom - 8, halfWidth: 10 },
+        { x1: 240, y1: 185, x2: 420, y2: 185, halfWidth: 8 },
+        { x1: 860, y1: 185, x2: 1040, y2: 185, halfWidth: 8 },
+        { x1: 240, y1: 525, x2: 420, y2: 525, halfWidth: 8 },
+        { x1: 860, y1: 525, x2: 1040, y2: 525, halfWidth: 8 },
+        { x1: 530, y1: 268, x2: 530, y2: 344, halfWidth: 8 },
+        { x1: 750, y1: 368, x2: 750, y2: 444, halfWidth: 8 },
+      ];
+      this.player.x = center.x - 165;
+      this.player.y = center.y + 72;
+    } else if (spec.splitLanes) {
       this.barriers = [
         { x1: center.x, y1: arena.top + 8, x2: center.x, y2: 248, halfWidth: 10 },
         { x1: center.x, y1: 482, x2: center.x, y2: arena.bottom - 8, halfWidth: 10 },
@@ -296,10 +316,15 @@ export class PlayScene {
             presets: spec.latchPresets,
             contactWindow: spec.contactWindow,
             splitLanes: spec.splitLanes,
+            advancedBending: spec.advancedBending,
           }
         );
         this.hudState.heat = bimResult.heatOutput;
         this.hudState.score += bimResult.scoreBonus;
+      }
+
+      if (this.obstacles) {
+        this.obstacles.update(dt, this.hudState.heat);
       }
 
       let heatResult = null;
@@ -400,14 +425,23 @@ export class PlayScene {
       }
 
       if (this.collisions) {
-        this.collisions.update(dt, {
+        const colResult = this.collisions.update(dt, {
           player: this.player,
           shards: this.symmetry.shards,
           actuators: this.bimetallic ? this.bimetallic.actuators : [],
           barriers: this.barriers,
+          obstacles: this.obstacles ? this.obstacles.obstacles : [],
           beam: this.beam,
           payload: this.payload,
         });
+
+        if (colResult.obstacleHits > 0) {
+          if (audio) audio.playCrystalImpact();
+          if (this.effects) {
+            this.effects.triggerShake(4.2, 0.18);
+            this.effects.spawnCrystalParticles(this.player.x, this.player.y, 'amber', 6);
+          }
+        }
       }
 
       // Evaluate level completion conditions -> Level Complete or Final Victory
@@ -547,6 +581,10 @@ export class PlayScene {
       this.beam.render(ctx);
     }
 
+    if (this.obstacles) {
+      this.obstacles.render(ctx);
+    }
+
     if (this.payload) {
       this.payload.render(ctx, !this.beam);
     }
@@ -611,12 +649,15 @@ export class PlayScene {
 
     ctx.save();
     for (const b of this.barriers) {
-      const x = b.x1 - b.halfWidth;
-      const y = b.y1;
-      const w = b.halfWidth * 2;
-      const h = b.y2 - b.y1;
+      const isVertical = Math.abs(b.x2 - b.x1) < Math.abs(b.y2 - b.y1);
+      const x = Math.min(b.x1, b.x2) - (isVertical ? b.halfWidth : 0);
+      const y = Math.min(b.y1, b.y2) - (isVertical ? 0 : b.halfWidth);
+      const w = isVertical ? b.halfWidth * 2 : Math.abs(b.x2 - b.x1);
+      const h = isVertical ? Math.abs(b.y2 - b.y1) : b.halfWidth * 2;
 
-      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      const grad = isVertical
+        ? ctx.createLinearGradient(x, y, x + w, y)
+        : ctx.createLinearGradient(x, y, x, y + h);
       grad.addColorStop(0, '#12071a');
       grad.addColorStop(0.5, '#4d226e');
       grad.addColorStop(1, '#12071a');
@@ -629,14 +670,27 @@ export class PlayScene {
 
       ctx.strokeStyle = 'rgba(222, 156, 154, 0.35)';
       ctx.lineWidth = 1;
-      for (let py = y + 14; py < y + h - 10; py += 22) {
-        ctx.beginPath();
-        ctx.moveTo(b.x1, py - 6);
-        ctx.lineTo(b.x1 + 5, py);
-        ctx.lineTo(b.x1, py + 6);
-        ctx.lineTo(b.x1 - 5, py);
-        ctx.closePath();
-        ctx.stroke();
+      if (isVertical) {
+        for (let py = y + 14; py < y + h - 10; py += 22) {
+          ctx.beginPath();
+          ctx.moveTo(b.x1, py - 6);
+          ctx.lineTo(b.x1 + 5, py);
+          ctx.lineTo(b.x1, py + 6);
+          ctx.lineTo(b.x1 - 5, py);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      } else {
+        const midY = (b.y1 + b.y2) / 2;
+        for (let px = x + 16; px < x + w - 12; px += 24) {
+          ctx.beginPath();
+          ctx.moveTo(px - 6, midY);
+          ctx.lineTo(px, midY - 4.5);
+          ctx.lineTo(px + 6, midY);
+          ctx.lineTo(px, midY + 4.5);
+          ctx.closePath();
+          ctx.stroke();
+        }
       }
     }
 

@@ -59,9 +59,11 @@ export class SymmetrySystem {
 
     const offsetsPool = level === 1
       ? [-1, 2]
-      : shardCount >= 6
-        ? [-4, 3, -3, 4, -2, 2]
-        : [-3, 2, -2, 3, -1, 1];
+      : spec?.hasLabyrinth
+        ? [-5, 4, -4, 5, -3, 3]
+        : shardCount >= 6
+          ? [-4, 3, -3, 4, -2, 2]
+          : [-3, 2, -2, 3, -1, 1];
     this.shards = [];
 
     for (let i = 0; i < shardCount; i += 1) {
@@ -87,9 +89,10 @@ export class SymmetrySystem {
       const x = this.center.x + Math.cos(baseTheta) * orbitRx;
       const y = this.center.y + Math.sin(baseTheta) * orbitRy;
 
-      // Fractured mid-lane shards (#5 and #6) align outward, while primary shards align inward
+      // In Labyrinth (Level 4+), alternate inward/outward fractured targets; in Level 3, mid-lane shards align outward
       const inwardAngle = Math.atan2(this.center.y - y, this.center.x - x);
-      const targetAngle = shardCount >= 6 && i >= 4 ? inwardAngle + Math.PI : inwardAngle;
+      const flipOutward = spec?.hasLabyrinth ? (i % 2 === 1) : (shardCount >= 6 && i >= 4);
+      const targetAngle = flipOutward ? inwardAngle + Math.PI : inwardAngle;
       const offsetSteps = level === 1
         ? offsetsPool[i % offsetsPool.length]
         : offsetsPool[(i + level) % offsetsPool.length];
